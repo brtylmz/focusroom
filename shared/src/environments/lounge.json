@@ -1,0 +1,345 @@
+{
+  "id": "lounge",
+  "name": "Salon",
+  "description": "Şöminenin karşısında kanepeler, koyu ahşap ve sıcak ateş ışığı.",
+  "capacity": 12,
+  "bounds": {
+    "minX": -7,
+    "maxX": 7,
+    "minZ": -5,
+    "maxZ": 5
+  },
+  "spawn": {
+    "x": 0,
+    "z": 3.8
+  },
+  "theme": {
+    "sky": "#1d1618",
+    "fog": "#1d1618",
+    "fogNear": 18,
+    "fogFar": 40,
+    "ambient": "#ffc9a0",
+    "ambientIntensity": 0.55,
+    "sun": "#ffe0bd",
+    "sunIntensity": 0.85,
+    "ground": "#5a3d2b",
+    "wall": "#6b3f3a",
+    "accent": "#d9772b"
+  },
+  "seats": [
+    {
+      "id": "f-1",
+      "pozisyon": {
+        "x": -0.25,
+        "y": 0.23,
+        "z": -0.9
+      },
+      "yön": 180,
+      "tür": "kanepe"
+    },
+    {
+      "id": "f-2",
+      "pozisyon": {
+        "x": 0.25,
+        "y": 0.23,
+        "z": -0.9
+      },
+      "yön": 180,
+      "tür": "kanepe"
+    },
+    {
+      "id": "f-c1",
+      "pozisyon": {
+        "x": -1.7,
+        "y": 0.23,
+        "z": -2.2
+      },
+      "yön": 90,
+      "tür": "koltuk",
+      "model": "loungeChair"
+    },
+    {
+      "id": "f-c2",
+      "pozisyon": {
+        "x": 1.7,
+        "y": 0.23,
+        "z": -2.2
+      },
+      "yön": 270,
+      "tür": "koltuk",
+      "model": "loungeChair"
+    },
+    {
+      "id": "w1-1",
+      "pozisyon": {
+        "x": -6.0,
+        "y": 0.23,
+        "z": 0.65
+      },
+      "yön": 90,
+      "tür": "kanepe"
+    },
+    {
+      "id": "w1-2",
+      "pozisyon": {
+        "x": -6.0,
+        "y": 0.23,
+        "z": 1.15
+      },
+      "yön": 90,
+      "tür": "kanepe"
+    },
+    {
+      "id": "w2-1",
+      "pozisyon": {
+        "x": -6.0,
+        "y": 0.23,
+        "z": 2.45
+      },
+      "yön": 90,
+      "tür": "kanepe"
+    },
+    {
+      "id": "w2-2",
+      "pozisyon": {
+        "x": -6.0,
+        "y": 0.23,
+        "z": 2.95
+      },
+      "yön": 90,
+      "tür": "kanepe"
+    },
+    {
+      "id": "e1-1",
+      "pozisyon": {
+        "x": 6.0,
+        "y": 0.23,
+        "z": 0.65
+      },
+      "yön": 270,
+      "tür": "kanepe"
+    },
+    {
+      "id": "e1-2",
+      "pozisyon": {
+        "x": 6.0,
+        "y": 0.23,
+        "z": 1.15
+      },
+      "yön": 270,
+      "tür": "kanepe"
+    },
+    {
+      "id": "e2-1",
+      "pozisyon": {
+        "x": 6.0,
+        "y": 0.23,
+        "z": 2.45
+      },
+      "yön": 270,
+      "tür": "kanepe"
+    },
+    {
+      "id": "e2-2",
+      "pozisyon": {
+        "x": 6.0,
+        "y": 0.23,
+        "z": 2.95
+      },
+      "yön": 270,
+      "tür": "kanepe"
+    }
+  ],
+  "decor": [
+    {
+      "model": "tableCoffee",
+      "x": 0,
+      "z": -2.2,
+      "yaw": 0,
+      "scale": 1.5,
+      "box": {
+        "w": 0.99,
+        "d": 0.6
+      }
+    },
+    {
+      "model": "loungeSofa",
+      "x": 0,
+      "z": -0.9,
+      "yaw": 180,
+      "box": {
+        "w": 0.98,
+        "d": 0.41
+      }
+    },
+    {
+      "model": "tableCoffee",
+      "x": -4.6,
+      "z": 1.8,
+      "yaw": 90,
+      "scale": 1.5,
+      "box": {
+        "w": 0.99,
+        "d": 0.6
+      }
+    },
+    {
+      "model": "loungeSofa",
+      "x": -6.0,
+      "z": 0.9,
+      "yaw": 90,
+      "box": {
+        "w": 0.98,
+        "d": 0.41
+      }
+    },
+    {
+      "model": "loungeSofa",
+      "x": -6.0,
+      "z": 2.7,
+      "yaw": 90,
+      "box": {
+        "w": 0.98,
+        "d": 0.41
+      }
+    },
+    {
+      "model": "tableCoffee",
+      "x": 4.6,
+      "z": 1.8,
+      "yaw": 90,
+      "scale": 1.5,
+      "box": {
+        "w": 0.99,
+        "d": 0.6
+      }
+    },
+    {
+      "model": "loungeSofa",
+      "x": 6.0,
+      "z": 0.9,
+      "yaw": 270,
+      "box": {
+        "w": 0.98,
+        "d": 0.41
+      }
+    },
+    {
+      "model": "loungeSofa",
+      "x": 6.0,
+      "z": 2.7,
+      "yaw": 270,
+      "box": {
+        "w": 0.98,
+        "d": 0.41
+      }
+    },
+    {
+      "model": "shelfLarge",
+      "x": -6.0,
+      "z": -4.875,
+      "yaw": 0,
+      "scale": 0.24,
+      "box": {
+        "w": 0.8,
+        "d": 0.25
+      }
+    },
+    {
+      "model": "shelfLarge",
+      "x": -5.1,
+      "z": -4.875,
+      "yaw": 0,
+      "scale": 0.24,
+      "box": {
+        "w": 0.8,
+        "d": 0.25
+      }
+    },
+    {
+      "model": "shelfLarge",
+      "x": -4.2,
+      "z": -4.875,
+      "yaw": 0,
+      "scale": 0.24,
+      "box": {
+        "w": 0.8,
+        "d": 0.25
+      }
+    },
+    {
+      "model": "shelfLarge",
+      "x": 3.9,
+      "z": -4.875,
+      "yaw": 0,
+      "scale": 0.24,
+      "box": {
+        "w": 0.8,
+        "d": 0.25
+      }
+    },
+    {
+      "model": "shelfLarge",
+      "x": 4.8,
+      "z": -4.875,
+      "yaw": 0,
+      "scale": 0.24,
+      "box": {
+        "w": 0.8,
+        "d": 0.25
+      }
+    },
+    {
+      "model": "shelfLarge",
+      "x": 5.7,
+      "z": -4.875,
+      "yaw": 0,
+      "scale": 0.24,
+      "box": {
+        "w": 0.8,
+        "d": 0.25
+      }
+    },
+    {
+      "model": "pottedPlant",
+      "x": -6.5,
+      "z": -3.6,
+      "yaw": 0,
+      "box": {
+        "w": 0.21,
+        "d": 0.24
+      }
+    },
+    {
+      "model": "pottedPlant",
+      "x": 6.5,
+      "z": -3.6,
+      "yaw": 0,
+      "box": {
+        "w": 0.21,
+        "d": 0.24
+      }
+    },
+    {
+      "model": "pottedPlant",
+      "x": -6.5,
+      "z": 4.4,
+      "yaw": 0,
+      "box": {
+        "w": 0.21,
+        "d": 0.24
+      }
+    },
+    {
+      "model": "pottedPlant",
+      "x": 6.5,
+      "z": 4.4,
+      "yaw": 0,
+      "box": {
+        "w": 0.21,
+        "d": 0.24
+      }
+    }
+  ],
+  "obstacles": []
+}

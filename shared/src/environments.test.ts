@@ -4,8 +4,8 @@ import { buildWalkMap, findStandSpot, isWalkable, resolveMove, facingVector } fr
 import { maskBlockedWords, sanitizeChatText, sanitizeNickname, isSpam, isSessionId } from './validation.js';
 
 describe('environment data', () => {
-  it('loads all four environments without validation errors', () => {
-    expect(ENVIRONMENTS.map((e) => e.id)).toEqual(['library', 'cafe', 'park', 'office']);
+  it('loads all five environments without validation errors', () => {
+    expect(ENVIRONMENTS.map((e) => e.id)).toEqual(['library', 'cafe', 'park', 'office', 'lounge']);
     for (const env of ENVIRONMENTS) {
       expect(validateEnvironment(env)).toEqual([]);
     }
@@ -13,7 +13,7 @@ describe('environment data', () => {
 
   it('matches the capacities required by the specification', () => {
     const capacity = Object.fromEntries(ENVIRONMENTS.map((e) => [e.id, e.capacity]));
-    expect(capacity).toEqual({ library: 20, cafe: 16, park: 16, office: 20 });
+    expect(capacity).toEqual({ library: 20, cafe: 16, park: 16, office: 20, lounge: 12 });
   });
 
   it('reports seats outside bounds and duplicate ids', () => {

@@ -3,6 +3,7 @@ import libraryData from './library.json' with { type: 'json' };
 import cafeData from './cafe.json' with { type: 'json' };
 import parkData from './park.json' with { type: 'json' };
 import officeData from './office.json' with { type: 'json' };
+import loungeData from './lounge.json' with { type: 'json' };
 
 export function validateEnvironment(env: EnvironmentDef): string[] {
   const errors: string[] = [];
@@ -27,7 +28,7 @@ export function validateEnvironment(env: EnvironmentDef): string[] {
   return errors;
 }
 
-const RAW: unknown[] = [libraryData, cafeData, parkData, officeData];
+const RAW: unknown[] = [libraryData, cafeData, parkData, officeData, loungeData];
 
 function loadAll(): EnvironmentDef[] {
   const envs = RAW.map((raw) => raw as EnvironmentDef);

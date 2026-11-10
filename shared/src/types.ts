@@ -17,7 +17,7 @@ export type CharacterId =
   | 'character-p'
   | 'character-q'
   | 'character-r';
-export type EnvironmentId = 'library' | 'cafe' | 'park' | 'office';
+export type EnvironmentId = 'library' | 'cafe' | 'park' | 'office' | 'lounge';
 export type StudyMode = 'focus' | 'break' | 'idle';
 export type ActivityStatus = 'focus' | 'break' | 'idle' | 'standing';
 

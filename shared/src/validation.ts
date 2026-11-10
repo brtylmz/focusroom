@@ -6,7 +6,7 @@ export type ValidationResult = { ok: true; value: string } | { ok: false };
 const NICKNAME_PATTERN = /^[\p{L}\p{N}_. -]+$/u;
 const SESSION_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 const MODES: readonly StudyMode[] = ['focus', 'break', 'idle'];
-const ENVIRONMENT_IDS: readonly EnvironmentId[] = ['library', 'cafe', 'park', 'office'];
+const ENVIRONMENT_IDS: readonly EnvironmentId[] = ['library', 'cafe', 'park', 'office', 'lounge'];
 
 export function stripControlAndMarkup(raw: string): string {
   return raw
