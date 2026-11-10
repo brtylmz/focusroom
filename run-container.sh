@@ -13,7 +13,7 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 echo "Image derleniyor..."
-docker build -t "$IMAGE_NAME" .
+docker build --pull -t "$IMAGE_NAME" .
 
 if docker ps -a --format '{{.Names}}' | grep -qx "$CONTAINER_NAME"; then
   echo "Eski container kaldiriliyor..."
