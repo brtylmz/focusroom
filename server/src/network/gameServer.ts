@@ -5,6 +5,7 @@ import {
   isCharacterId,
   isEnvironmentId,
   isFiniteNumber,
+  isMenuItemId,
   isSessionId,
   isStudyMode,
   sanitizeNickname,
@@ -41,6 +42,7 @@ export interface GameServerHandle {
 
 const BOARD_DEBOUNCE_MS = 400;
 const TICK_MS = 1_000;
+const ORDER_TICK_MS = 250;
 
 export function createGameServer(options: GameServerOptions): GameServerHandle {
   const { registry, graceMs } = options;
@@ -77,6 +79,7 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
     registry.unregisterSession(playerId, room.id);
     if (!removed) return;
     io.to(room.id).emit('oyuncu:ayrıldı', { playerId });
+    for (const order of removed.removedOrders) io.to(room.id).emit('sipariş:kaldırıldı', order);
     io.to(room.id).emit('sohbet:mesaj', room.addSystem(tr.system.left(removed.nickname), 'info', now));
     if (room.size === 0) {
       registry.remove(room.id);
@@ -107,6 +110,7 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
       move: limiterFor(serverConfig.limits.move),
       mode: limiterFor(serverConfig.limits.mode),
       report: limiterFor(serverConfig.limits.report),
+      order: limiterFor(serverConfig.limits.order),
     };
 
     socket.on('oda:katıl', (req, ack) => {
@@ -203,6 +207,7 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
       const outcome = current.room.stand(current.playerId, Date.now());
       if (!outcome.ok) return reply({ ok: false, error: outcome.error });
       io.to(current.room.id).emit('koltuk:güncellendi', outcome.change);
+      for (const order of outcome.removedOrders) io.to(current.room.id).emit('sipariş:kaldırıldı', order);
       scheduleBoard(current.room);
       reply({ ok: true });
     });
@@ -237,6 +242,18 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
       reply({ ok: true });
     });
 
+    socket.on('sipariş:ver', (req, ack) => {
+      const reply = (res: ActionResult) => ack?.(res);
+      const current = currentRoom(socket);
+      if (!current) return reply({ ok: false, error: 'not-in-room' });
+      if (!limits.order.allow(Date.now())) return reply({ ok: false, error: 'rate-limited' });
+      if (!req || !isMenuItemId(req.itemId)) return reply({ ok: false, error: 'invalid-request' });
+      const outcome = current.room.placeOrder(current.playerId, req.itemId, Date.now());
+      if (!outcome.ok) return reply({ ok: false, error: outcome.error });
+      io.to(current.room.id).emit('sipariş:güncellendi', outcome.order);
+      reply({ ok: true });
+    });
+
     socket.on('disconnect', () => {
       const { roomId, playerId } = socket.data;
       if (!roomId || !playerId) return;
@@ -266,6 +283,13 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
     }
   }, TICK_MS);
 
+  const orderTimer = setInterval(() => {
+    const now = Date.now();
+    for (const room of registry.allRooms()) {
+      for (const order of room.tickOrders(now)) io.to(room.id).emit('sipariş:güncellendi', order);
+    }
+  }, ORDER_TICK_MS);
+
   let minuteTimer: NodeJS.Timeout | null = null;
   let minuteInterval: NodeJS.Timeout | null = null;
   const broadcastBoards = () => {
@@ -284,6 +308,7 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
     io,
     stop() {
       clearInterval(tickTimer);
+      clearInterval(orderTimer);
       if (minuteTimer) clearTimeout(minuteTimer);
       if (minuteInterval) clearInterval(minuteInterval);
       for (const timer of [...graceTimers.values(), ...boardTimers.values()]) clearTimeout(timer);

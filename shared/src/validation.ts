@@ -1,11 +1,12 @@
 import { LIMITS } from './config.js';
-import type { EnvironmentId, StudyMode } from './types.js';
+import type { EnvironmentId, MenuItemId, StudyMode } from './types.js';
 
 export type ValidationResult = { ok: true; value: string } | { ok: false };
 
 const NICKNAME_PATTERN = /^[\p{L}\p{N}_. -]+$/u;
 const SESSION_PATTERN = /^[A-Za-z0-9-]{8,64}$/;
 const MODES: readonly StudyMode[] = ['focus', 'break', 'idle'];
+const MENU_ITEM_IDS: readonly MenuItemId[] = ['coffee', 'tea', 'water', 'sandwich', 'cake', 'cookie'];
 const ENVIRONMENT_IDS: readonly EnvironmentId[] = ['library', 'cafe', 'park', 'office', 'lounge'];
 
 export function stripControlAndMarkup(raw: string): string {
@@ -65,6 +66,10 @@ export function isEnvironmentId(value: unknown): value is EnvironmentId {
 
 export function isStudyMode(value: unknown): value is StudyMode {
   return MODES.some((m) => m === value);
+}
+
+export function isMenuItemId(value: unknown): value is MenuItemId {
+  return MENU_ITEM_IDS.some((id) => id === value);
 }
 
 export function isFiniteNumber(value: unknown): value is number {

@@ -1,3 +1,4 @@
+import { waiterHome } from '../geometry.js';
 import type { EnvironmentDef, EnvironmentId } from '../types.js';
 import libraryData from './library.json' with { type: 'json' };
 import cafeData from './cafe.json' with { type: 'json' };
@@ -24,6 +25,14 @@ export function validateEnvironment(env: EnvironmentDef): string[] {
   if (!(minX < maxX && minZ < maxZ)) errors.push(`${env.id}: invalid bounds`);
   if (env.spawn.x < minX || env.spawn.x > maxX || env.spawn.z < minZ || env.spawn.z > maxZ) {
     errors.push(`${env.id}: spawn is outside bounds`);
+  }
+  const kitchen = env.service.kitchen;
+  if (kitchen.x < minX || kitchen.x > maxX || kitchen.z < minZ || kitchen.z > maxZ) {
+    errors.push(`${env.id}: kitchen is outside bounds`);
+  }
+  const home = waiterHome(env.service);
+  if (home.x < minX || home.x > maxX || home.z < minZ || home.z > maxZ) {
+    errors.push(`${env.id}: waiter home is outside bounds`);
   }
   return errors;
 }

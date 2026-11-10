@@ -29,9 +29,8 @@ function addFireplace(ctx: SceneContext): void {
 function addRugs(ctx: SceneContext): void {
   const shadows = ctx.quality !== 'low';
   const rugs: [number, number, number, number, string][] = [
-    [0, -1.6, 5.2, 3.6, '#2e4a43'],
-    [-4.9, 1.8, 3.2, 3.4, '#8a3b2e'],
-    [4.9, 1.8, 3.2, 3.4, '#8a3b2e'],
+    [-3.5, 0, 3.6, 3.0, '#2e4a43'],
+    [3.5, 0, 3.6, 3.0, '#2e4a43'],
   ];
   for (const [x, z, w, d, color] of rugs) {
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ color, roughness: 1 }));
@@ -52,8 +51,7 @@ export default {
       box(ctx, 0.04, 0.9, 1.3, '#d8b27a', x, 1.7, z);
       box(ctx, 0.05, 0.75, 1.15, '#3b5a6b', x, 1.7, z);
     }
-    ctx.addPendantLamp(0, -1.6, -0.1, '#ffb070');
-    ctx.addPendantLamp(-4.9, 1.8, -0.1, '#ffb070');
-    ctx.addPendantLamp(4.9, 1.8, -0.1, '#ffb070');
+    ctx.addPendantLamp(-3.5, 0, -0.1, '#ffb070');
+    ctx.addPendantLamp(3.5, 0, -0.1, '#ffb070');
   },
 } satisfies SceneModule;

@@ -3,6 +3,8 @@ import type {
   CharacterId,
   EnvironmentId,
   EnvironmentSummary,
+  MenuItemId,
+  OrderPublic,
   PlayerMove,
   PlayerPublic,
   RemotePlayerMove,
@@ -29,6 +31,8 @@ export type ErrorCode =
   | 'rate-limited'
   | 'report-limited'
   | 'unknown-message'
+  | 'order-limit'
+  | 'unknown-item'
   | 'server-error';
 
 export interface JoinRequest {
@@ -52,6 +56,7 @@ export interface ClientToServerEvents {
   'oyuncu:çalışma-durumu': (req: { mode: StudyMode }) => void;
   'sohbet:mesaj-gönder': (req: { text: string }, ack: (res: ActionResult) => void) => void;
   'sohbet:şikayet': (req: { messageId: string }, ack: (res: ActionResult) => void) => void;
+  'sipariş:ver': (req: { itemId: MenuItemId }, ack: (res: ActionResult) => void) => void;
 }
 
 export interface ServerToClientEvents {
@@ -63,6 +68,8 @@ export interface ServerToClientEvents {
   'oyuncu:konum-düzeltildi': (pos: { position: Vec3; yaw: number }) => void;
   'koltuk:güncellendi': (change: SeatChange) => void;
   'sohbet:mesaj': (message: ChatMessage) => void;
+  'sipariş:güncellendi': (order: OrderPublic) => void;
+  'sipariş:kaldırıldı': (payload: { orderId: string; reason: 'stood' | 'left' }) => void;
   'istatistik:güncelle': (board: StudyBoard) => void;
   'sistem:bildirim': (notice: { level: 'info' | 'error'; text: string }) => void;
 }

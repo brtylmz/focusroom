@@ -67,6 +67,18 @@ export const tr = {
     notifyOff: 'Tarayıcı bildirimleri kapalı; sayfa içi uyarı gösterilecek.',
     status: { focus: 'odakta', break: 'molada', idle: 'boşta', standing: 'koltukta değil' },
   },
+  order: {
+    heading: 'Sipariş',
+    hint: 'Sipariş vermek için bir yere oturun.',
+    preparing: 'Hazırlanıyor',
+    delivering: 'Garson getiriyor',
+    served: 'Masanızda',
+    limit: 'Masanızda çok fazla sipariş var.',
+    cooldown: 'Biraz bekleyin.',
+    waiterName: 'Garson',
+    open: 'Sipariş Ver',
+    failed: 'Sipariş verilemedi.',
+  },
   chat: {
     heading: 'Oda sohbeti',
     placeholder: 'Mesaj yazın (en fazla 200 karakter)',
@@ -143,6 +155,8 @@ export const tr = {
     'rate-limited': 'Çok hızlı işlem yapıyorsunuz. Lütfen biraz bekleyin.',
     'report-limited': 'Şikayet limitine ulaştınız.',
     'unknown-message': 'Mesaj bulunamadı.',
+    'order-limit': 'Masanızda çok fazla sipariş var.',
+    'unknown-item': 'Bu ürün menüde yok.',
     'server-error': 'Sunucuda bir hata oluştu.',
   },
   system: {

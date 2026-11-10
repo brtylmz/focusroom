@@ -23,6 +23,14 @@ describe('environment data', () => {
     expect(errors.some((e) => e.includes('duplicate seat'))).toBe(true);
     expect(errors.some((e) => e.includes('outside bounds'))).toBe(true);
   });
+
+  it('reports a kitchen or waiter home outside bounds', () => {
+    const env = structuredClone(ENVIRONMENTS[0]!);
+    env.service = { kitchen: { x: 99, z: 0, yaw: 0 } };
+    const errors = validateEnvironment(env);
+    expect(errors.some((e) => e.includes('kitchen is outside bounds'))).toBe(true);
+    expect(errors.some((e) => e.includes('waiter home is outside bounds'))).toBe(true);
+  });
 });
 
 describe('geometry', () => {

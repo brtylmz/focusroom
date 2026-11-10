@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { degToRad, type DecorDef, type EnvironmentDef, type EnvironmentId } from '@focusroom/shared';
 import { SeatMarkers } from '../entities/seatMarkers.js';
 import { furnitureUrl, loadGltf } from '../systems/assets.js';
+import { addKitchen } from './kitchen.js';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -176,6 +177,7 @@ export async function buildEnvironment(
   }
   await Promise.all(decorations);
   await module.decorate(ctx);
+  addKitchen(ctx);
   await Promise.all(lampLoads);
 
   const seats = new SeatMarkers(env);

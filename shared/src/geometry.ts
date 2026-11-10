@@ -1,5 +1,5 @@
-import { WORLD } from './config.js';
-import type { BoundsDef, BoxDef, EnvironmentDef } from './types.js';
+import { SERVICE, WORLD } from './config.js';
+import type { BoundsDef, BoxDef, EnvironmentDef, SeatDef, ServiceDef } from './types.js';
 
 export const SEAT_BOX = { w: 0.42, d: 0.42 } as const;
 export const STAND_CANDIDATES_DEG = [180, 90, -90, 0] as const;
@@ -91,4 +91,22 @@ export function findStandSpot(map: WalkMap, seat: Point2D, seatYawDeg: number): 
 
 export function distance2D(a: Point2D, b: Point2D): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+/** Idle point of the waiter, 0.9 units in front of the kitchen counter along its yaw. */
+export function waiterHome(service: ServiceDef): Point2D {
+  const dir = facingVector(service.kitchen.yaw);
+  return {
+    x: service.kitchen.x + dir.x * 0.9,
+    z: service.kitchen.z + dir.z * 0.9,
+  };
+}
+
+/** Spot beside a seat where the waiter puts the order down. */
+export function waiterServeSpot(seat: SeatDef): Point2D {
+  const r = degToRad(seat.yön);
+  return {
+    x: seat.pozisyon.x + Math.cos(r) * SERVICE.serveSideOffset,
+    z: seat.pozisyon.z - Math.sin(r) * SERVICE.serveSideOffset,
+  };
 }

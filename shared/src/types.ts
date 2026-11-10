@@ -20,6 +20,27 @@ export type CharacterId =
 export type EnvironmentId = 'library' | 'cafe' | 'park' | 'office' | 'lounge';
 export type StudyMode = 'focus' | 'break' | 'idle';
 export type ActivityStatus = 'focus' | 'break' | 'idle' | 'standing';
+export type MenuItemId = 'coffee' | 'tea' | 'water' | 'sandwich' | 'cake' | 'cookie';
+export type OrderState = 'preparing' | 'delivering' | 'served';
+
+export interface MenuItem {
+  id: MenuItemId;
+  name: string;
+}
+
+export interface OrderPublic {
+  id: string;
+  seatId: string;
+  playerId: string;
+  itemId: MenuItemId;
+  state: OrderState;
+  /** One-way walk duration of the waiter from the kitchen to the serve spot, in ms. */
+  travelMs: number;
+}
+
+export interface ServiceDef {
+  kitchen: { x: number; z: number; yaw: number };
+}
 
 export interface Vec3 {
   x: number;
@@ -92,6 +113,7 @@ export interface EnvironmentDef {
   bounds: BoundsDef;
   spawn: { x: number; z: number };
   theme: ThemeDef;
+  service: ServiceDef;
   seats: SeatDef[];
   decor: DecorDef[];
   obstacles: BoxDef[];
@@ -144,6 +166,7 @@ export interface RoomSnapshot {
   players: PlayerPublic[];
   seats: Record<string, string | null>;
   messages: ChatMessage[];
+  orders: OrderPublic[];
   board: StudyBoard;
   serverTime: number;
 }

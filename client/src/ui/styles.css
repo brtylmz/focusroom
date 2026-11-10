@@ -1096,3 +1096,66 @@ label.field {
     max-height: 3.5rem;
   }
 }
+
+.order-panel {
+  width: 100%;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.order-panel[hidden] {
+  display: none;
+}
+
+.order-panel .collapsible-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.order-panel h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.order-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.order-item {
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--panel-border);
+  background: var(--panel);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.order-item:hover:not(:disabled) {
+  border-color: var(--accent, #6ea8fe);
+}
+
+.order-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.order-list {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+}
+
+.order-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.order-status {
+  color: var(--muted);
+}

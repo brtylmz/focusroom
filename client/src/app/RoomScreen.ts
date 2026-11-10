@@ -5,6 +5,7 @@ import {
   PomodoroTimer,
   WORLD,
   buildWalkMap,
+  degToRad,
   distance2D,
   findStandSpot,
   getEnvironment,
@@ -16,6 +17,8 @@ import {
   type EnvironmentDef,
   type EnvironmentId,
   type JoinResult,
+  type MenuItemId,
+  type OrderPublic,
   type PlayerPublic,
   type PomodoroEvent,
   type RoomSnapshot,
@@ -29,7 +32,9 @@ import {
 } from '@focusroom/shared';
 import { Avatar } from '../entities/avatar.js';
 import { loadAllCharacterTemplates, type CharacterTemplate } from '../entities/characterTemplate.js';
+import { DeskProps } from '../entities/deskProps.js';
 import { RemotePlayer } from '../entities/remotePlayer.js';
+import { Waiter } from '../entities/waiter.js';
 import { buildEnvironment, enclosedHeight, type BuiltEnvironment, type Quality } from '../scenes/common.js';
 import { loadSceneModule } from '../scenes/index.js';
 import { playChime } from '../systems/audio.js';
@@ -39,6 +44,7 @@ import { LocalController } from '../systems/localController.js';
 import { BoardPanel } from '../ui/boardPanel.js';
 import { ChatPanel } from '../ui/chatPanel.js';
 import { el } from '../ui/dom.js';
+import { OrderPanel } from '../ui/orderPanel.js';
 import { PomodoroPanel } from '../ui/pomodoroPanel.js';
 import { showToast } from '../ui/toast.js';
 import { TouchJoystick } from '../ui/touchJoystick.js';
@@ -94,6 +100,7 @@ export class RoomScreen {
   private readonly pomodoroPanel: PomodoroPanel;
   private readonly chat: ChatPanel;
   private readonly board: BoardPanel;
+  private readonly orderPanel: OrderPanel;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
   private readonly groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -122,6 +129,12 @@ export class RoomScreen {
   private lastFocusFlushAt = 0;
   private promptText = '';
   private firstPerson = false;
+  private seatedView = false;
+  private viewBeforeSeat = false;
+  private readonly seatedFocus = new THREE.Vector3();
+  private desk: DeskProps | null = null;
+  private waiter: Waiter | null = null;
+  private readonly orders = new Map<string, OrderPublic>();
   private readonly viewButton: HTMLElement;
   private detachKeys: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
@@ -177,6 +190,13 @@ export class RoomScreen {
     }, () => undefined);
     this.keyboard = new Keyboard(() => this.chat.isTyping());
 
+    this.orderPanel = new OrderPanel(dockRight, {
+      submit: (itemId) => this.submitOrder(itemId),
+      openChanged: (open) => {
+        if (open && this.isPointerLocked()) document.exitPointerLock();
+      },
+    });
+
     const hudButton = (text: string, onClick: () => void): HTMLElement =>
       el('button', { class: 'ghost small', text, on: { click: onClick } });
 
@@ -185,6 +205,7 @@ export class RoomScreen {
       el('div', { class: 'panel room-title' }, [el('strong', { text: this.env.name }), this.peopleLabel]),
       el('div', { class: 'row-buttons' }, [
         this.viewButton,
+        this.orderPanel.toggleButton,
         hudButton(tr.room.settings, () => deps.openSettings()),
         hudButton(tr.room.stats, () => deps.openStats()),
         hudButton(tr.room.leave, () => deps.onLeave()),
@@ -230,6 +251,14 @@ export class RoomScreen {
       this.built = built;
       this.rig.setEnclosure(this.env.bounds, enclosedHeight(this.env.id));
       this.templates = new Map(templates.map((t): [CharacterId, CharacterTemplate] => [t.id, t]));
+
+      this.desk = new DeskProps(this.env, built.root);
+      built.scene.add(this.desk.group);
+      const waiterTemplate = this.templates.get('character-r');
+      if (waiterTemplate) {
+        this.waiter = new Waiter(waiterTemplate, this.env);
+        built.scene.add(this.waiter.avatar.anchor);
+      }
 
       const template = this.templates.get(this.deps.profile.characterId);
       if (!template) throw new Error(`missing character template: ${this.deps.profile.characterId}`);
@@ -277,6 +306,12 @@ export class RoomScreen {
     this.seatOf.clear();
     this.localAvatar?.dispose();
     this.localAvatar = null;
+    this.desk?.dispose();
+    this.desk = null;
+    this.waiter?.dispose();
+    this.waiter = null;
+    this.orderPanel.dispose();
+    this.orders.clear();
     this.built?.dispose();
     this.built = null;
     this.renderer.dispose();
@@ -316,6 +351,8 @@ export class RoomScreen {
     socket.on('koltuk:güncellendi', (change) => this.onSeatChange(change));
     socket.on('sohbet:mesaj', (message) => this.onChatMessage(message));
     socket.on('istatistik:güncelle', (board) => this.onBoard(board));
+    socket.on('sipariş:güncellendi', (order) => this.onOrder(order));
+    socket.on('sipariş:kaldırıldı', ({ orderId }) => this.onOrderRemoved(orderId));
     socket.on('sistem:bildirim', (notice) => this.onNotice(notice));
   }
 
@@ -366,6 +403,7 @@ export class RoomScreen {
     }
     this.chat.setHistory(snapshot.messages);
     this.board.update(snapshot.board);
+    this.syncOrders(snapshot.orders);
     this.peopleLabel.textContent = tr.room.peopleCount(snapshot.players.length, this.env.capacity);
   }
 
@@ -435,6 +473,13 @@ export class RoomScreen {
       if (wasSeated && this.deps.settings.autoPauseOnStand) this.pomodoroPanel.pauseIfRunning();
     }
     this.pomodoroPanel.setSeated(seatId !== null);
+    this.orderPanel.setSeated(seatId !== null);
+    if (seatId) {
+      this.enterSeatedView(seatId);
+    } else {
+      this.exitSeatedView();
+      this.orderPanel.setOpen(false);
+    }
     this.refreshPresence();
     this.reportMode();
   }
@@ -489,6 +534,53 @@ export class RoomScreen {
     playChime('alert');
   }
 
+  private syncOrders(orders: OrderPublic[]): void {
+    this.orders.clear();
+    this.desk?.clearOrders();
+    for (const order of orders) this.orders.set(order.id, order);
+    for (const order of orders) {
+      if (order.state === 'served') this.desk?.setOrder(order);
+    }
+    this.orderPanel.setOrders(this.selfOrders());
+  }
+
+  private selfOrders(): OrderPublic[] {
+    return [...this.orders.values()].filter((order) => order.playerId === this.selfId);
+  }
+
+  private onOrder(order: OrderPublic): void {
+    this.orders.set(order.id, order);
+    const seat = this.env.seats.find((s) => s.id === order.seatId);
+    if (order.state === 'served') {
+      this.desk?.setOrder(order);
+      if (seat) this.waiter?.arriveServed(order, seat);
+    } else if (order.state === 'delivering' && seat) {
+      this.waiter?.startDelivery(order, seat);
+    }
+    this.orderPanel.setOrders(this.selfOrders());
+  }
+
+  private onOrderRemoved(orderId: string): void {
+    this.orders.delete(orderId);
+    this.desk?.removeOrder(orderId);
+    this.waiter?.cancelDelivery(orderId);
+    this.orderPanel.setOrders(this.selfOrders());
+  }
+
+  private submitOrder(itemId: MenuItemId): void {
+    const socket = this.socket;
+    if (!socket?.connected) {
+      showToast(tr.order.failed, 'error');
+      return;
+    }
+    socket.emit('sipariş:ver', { itemId }, (res: ActionResult) => {
+      if (res.ok) return;
+      if (res.error === 'order-limit') showToast(tr.order.limit, 'error');
+      else if (res.error === 'rate-limited') showToast(tr.order.cooldown, 'error');
+      else showToast(tr.errors[res.error], 'error');
+    });
+  }
+
   private sendChat(text: string): Promise<string | null> {
     const socket = this.socket;
     if (!socket?.connected) return Promise.resolve(tr.chat.sendFailed);
@@ -526,6 +618,7 @@ export class RoomScreen {
 
     if (this.keyboard.wasPressed('KeyE')) this.toggleSeat();
     if (this.keyboard.wasPressed('KeyV')) this.toggleView();
+    if (this.keyboard.wasPressed('KeyM')) this.orderPanel.toggle();
     if (this.keyboard.wasPressed('Tab')) this.chat.focusInput();
     if (this.keyboard.wasPressed('Enter')) this.chat.focusInput();
 
@@ -546,7 +639,13 @@ export class RoomScreen {
     }
 
     avatar.update(dt);
-    this.rig.update(dt, avatar.position, !this.deps.settings.reducedMotion);
+    this.waiter?.update(dt);
+    if (this.seatedView) {
+      this.seatedFocus.set(avatar.position.x, avatar.position.y + 0.1, avatar.position.z);
+      this.rig.update(dt, this.seatedFocus, false);
+    } else {
+      this.rig.update(dt, avatar.position, !this.deps.settings.reducedMotion);
+    }
     this.pomodoroPanel.tick();
     this.accumulateFocus(dt, now);
     this.reportMode();
@@ -638,10 +737,30 @@ export class RoomScreen {
   }
 
   private toggleView(): void {
-    this.firstPerson = !this.firstPerson;
-    this.rig.setFirstPerson(this.firstPerson);
-    if (this.localAvatar) this.localAvatar.anchor.visible = !this.firstPerson;
-    this.viewButton.textContent = this.firstPerson ? tr.room.thirdPerson : tr.room.firstPerson;
+    this.setFirstPerson(!this.firstPerson);
+  }
+
+  private setFirstPerson(on: boolean): void {
+    this.firstPerson = on;
+    this.rig.setFirstPerson(on);
+    if (this.localAvatar) this.localAvatar.anchor.visible = !on;
+    this.viewButton.textContent = on ? tr.room.thirdPerson : tr.room.firstPerson;
+  }
+
+  private enterSeatedView(seatId: string): void {
+    const seat = this.env.seats.find((s) => s.id === seatId);
+    if (!seat) return;
+    if (!this.seatedView) this.viewBeforeSeat = this.firstPerson;
+    this.seatedView = true;
+    this.setFirstPerson(true);
+    this.rig.yaw = degToRad(seat.yön) + Math.PI;
+    this.rig.lookPitch = -0.25;
+  }
+
+  private exitSeatedView(): void {
+    if (!this.seatedView) return;
+    this.seatedView = false;
+    this.setFirstPerson(this.viewBeforeSeat);
   }
 
   private nearestFreeSeat(radius: number): SeatDef | null {
@@ -710,10 +829,14 @@ export class RoomScreen {
   private setSeatOf(playerId: string, seatId: string | null): void {
     const previous = this.seatOf.get(playerId);
     if (previous === seatId) return;
-    if (previous) this.built?.seats.setOccupied(previous, false);
+    if (previous) {
+      this.built?.seats.setOccupied(previous, false);
+      this.desk?.removeSeat(previous);
+    }
     if (seatId) {
       this.seatOf.set(playerId, seatId);
       this.built?.seats.setOccupied(seatId, true);
+      this.desk?.addSeat(seatId);
     } else {
       this.seatOf.delete(playerId);
     }

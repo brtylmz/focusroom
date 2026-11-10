@@ -1,7 +1,7 @@
 {
   "id": "lounge",
-  "name": "Salon",
-  "description": "Şöminenin karşısında kanepeler, koyu ahşap ve sıcak ateş ışığı.",
+  "name": "Çalışma Salonu",
+  "description": "Şömine başında ortak uzun masalar, grup çalışması için sıcak ışıklı salon.",
   "capacity": 12,
   "bounds": {
     "minX": -7,
@@ -12,6 +12,13 @@
   "spawn": {
     "x": 0,
     "z": 3.8
+  },
+  "service": {
+    "kitchen": {
+      "x": 0.0,
+      "z": -4.35,
+      "yaw": 0
+    }
   },
   "theme": {
     "sky": "#1d1618",
@@ -28,212 +35,139 @@
   },
   "seats": [
     {
-      "id": "f-1",
+      "id": "a1-n",
       "pozisyon": {
-        "x": -0.25,
+        "x": -4.35,
         "y": 0.23,
-        "z": -0.9
+        "z": -0.75
+      },
+      "yön": 0,
+      "tür": "sandalye",
+      "model": "chairDesk"
+    },
+    {
+      "id": "a2-n",
+      "pozisyon": {
+        "x": -3.5,
+        "y": 0.23,
+        "z": -0.75
+      },
+      "yön": 0,
+      "tür": "sandalye",
+      "model": "chairDesk"
+    },
+    {
+      "id": "a3-n",
+      "pozisyon": {
+        "x": -2.65,
+        "y": 0.23,
+        "z": -0.75
+      },
+      "yön": 0,
+      "tür": "sandalye",
+      "model": "chairDesk"
+    },
+    {
+      "id": "a1-s",
+      "pozisyon": {
+        "x": -4.35,
+        "y": 0.23,
+        "z": 0.75
       },
       "yön": 180,
-      "tür": "kanepe"
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "f-2",
+      "id": "a2-s",
       "pozisyon": {
-        "x": 0.25,
+        "x": -3.5,
         "y": 0.23,
-        "z": -0.9
+        "z": 0.75
       },
       "yön": 180,
-      "tür": "kanepe"
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "f-c1",
+      "id": "a3-s",
       "pozisyon": {
-        "x": -1.7,
+        "x": -2.65,
         "y": 0.23,
-        "z": -2.2
+        "z": 0.75
       },
-      "yön": 90,
-      "tür": "koltuk",
-      "model": "loungeChair"
+      "yön": 180,
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "f-c2",
+      "id": "b1-n",
       "pozisyon": {
-        "x": 1.7,
+        "x": 2.65,
         "y": 0.23,
-        "z": -2.2
+        "z": -0.75
       },
-      "yön": 270,
-      "tür": "koltuk",
-      "model": "loungeChair"
+      "yön": 0,
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "w1-1",
+      "id": "b2-n",
       "pozisyon": {
-        "x": -6.0,
+        "x": 3.5,
         "y": 0.23,
-        "z": 0.65
+        "z": -0.75
       },
-      "yön": 90,
-      "tür": "kanepe"
+      "yön": 0,
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "w1-2",
+      "id": "b3-n",
       "pozisyon": {
-        "x": -6.0,
+        "x": 4.35,
         "y": 0.23,
-        "z": 1.15
+        "z": -0.75
       },
-      "yön": 90,
-      "tür": "kanepe"
+      "yön": 0,
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "w2-1",
+      "id": "b1-s",
       "pozisyon": {
-        "x": -6.0,
+        "x": 2.65,
         "y": 0.23,
-        "z": 2.45
+        "z": 0.75
       },
-      "yön": 90,
-      "tür": "kanepe"
+      "yön": 180,
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "w2-2",
+      "id": "b2-s",
       "pozisyon": {
-        "x": -6.0,
+        "x": 3.5,
         "y": 0.23,
-        "z": 2.95
+        "z": 0.75
       },
-      "yön": 90,
-      "tür": "kanepe"
+      "yön": 180,
+      "tür": "sandalye",
+      "model": "chairDesk"
     },
     {
-      "id": "e1-1",
+      "id": "b3-s",
       "pozisyon": {
-        "x": 6.0,
+        "x": 4.35,
         "y": 0.23,
-        "z": 0.65
+        "z": 0.75
       },
-      "yön": 270,
-      "tür": "kanepe"
-    },
-    {
-      "id": "e1-2",
-      "pozisyon": {
-        "x": 6.0,
-        "y": 0.23,
-        "z": 1.15
-      },
-      "yön": 270,
-      "tür": "kanepe"
-    },
-    {
-      "id": "e2-1",
-      "pozisyon": {
-        "x": 6.0,
-        "y": 0.23,
-        "z": 2.45
-      },
-      "yön": 270,
-      "tür": "kanepe"
-    },
-    {
-      "id": "e2-2",
-      "pozisyon": {
-        "x": 6.0,
-        "y": 0.23,
-        "z": 2.95
-      },
-      "yön": 270,
-      "tür": "kanepe"
+      "yön": 180,
+      "tür": "sandalye",
+      "model": "chairDesk"
     }
   ],
   "decor": [
-    {
-      "model": "tableCoffee",
-      "x": 0,
-      "z": -2.2,
-      "yaw": 0,
-      "scale": 1.5,
-      "box": {
-        "w": 0.99,
-        "d": 0.6
-      }
-    },
-    {
-      "model": "loungeSofa",
-      "x": 0,
-      "z": -0.9,
-      "yaw": 180,
-      "box": {
-        "w": 0.98,
-        "d": 0.41
-      }
-    },
-    {
-      "model": "tableCoffee",
-      "x": -4.6,
-      "z": 1.8,
-      "yaw": 90,
-      "scale": 1.5,
-      "box": {
-        "w": 0.99,
-        "d": 0.6
-      }
-    },
-    {
-      "model": "loungeSofa",
-      "x": -6.0,
-      "z": 0.9,
-      "yaw": 90,
-      "box": {
-        "w": 0.98,
-        "d": 0.41
-      }
-    },
-    {
-      "model": "loungeSofa",
-      "x": -6.0,
-      "z": 2.7,
-      "yaw": 90,
-      "box": {
-        "w": 0.98,
-        "d": 0.41
-      }
-    },
-    {
-      "model": "tableCoffee",
-      "x": 4.6,
-      "z": 1.8,
-      "yaw": 90,
-      "scale": 1.5,
-      "box": {
-        "w": 0.99,
-        "d": 0.6
-      }
-    },
-    {
-      "model": "loungeSofa",
-      "x": 6.0,
-      "z": 0.9,
-      "yaw": 270,
-      "box": {
-        "w": 0.98,
-        "d": 0.41
-      }
-    },
-    {
-      "model": "loungeSofa",
-      "x": 6.0,
-      "z": 2.7,
-      "yaw": 270,
-      "box": {
-        "w": 0.98,
-        "d": 0.41
-      }
-    },
     {
       "model": "shelfLarge",
       "x": -6.0,
@@ -338,6 +272,26 @@
       "box": {
         "w": 0.21,
         "d": 0.24
+      }
+    },
+    {
+      "model": "proc:desk",
+      "x": -3.5,
+      "z": 0.0,
+      "yaw": 0,
+      "box": {
+        "w": 2.6,
+        "d": 0.9
+      }
+    },
+    {
+      "model": "proc:desk",
+      "x": 3.5,
+      "z": 0.0,
+      "yaw": 0,
+      "box": {
+        "w": 2.6,
+        "d": 0.9
       }
     }
   ],

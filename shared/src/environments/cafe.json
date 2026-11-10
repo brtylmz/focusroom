@@ -1,7 +1,7 @@
 {
   "id": "cafe",
   "name": "Kafe",
-  "description": "Küçük masalar, bar tezgâhı ve pencere kenarı koltukları.",
+  "description": "Küçük masalar, bar tezgâhı ve pencere kenarı çalışma masaları.",
   "capacity": 16,
   "bounds": {
     "minX": -7,
@@ -12,6 +12,13 @@
   "spawn": {
     "x": 0,
     "z": 4.0
+  },
+  "service": {
+    "kitchen": {
+      "x": -6.35,
+      "z": 0.0,
+      "yaw": 90
+    }
   },
   "theme": {
     "sky": "#f3e9dc",
@@ -179,37 +186,52 @@
       "scale": 1.2
     },
     {
-      "id": "lounge-1",
+      "id": "t5-w",
       "pozisyon": {
-        "x": 5.9,
-        "y": 0.23,
-        "z": -2.2
+        "x": 4.34,
+        "y": 0.27,
+        "z": -1.0
       },
-      "yön": 270,
-      "tür": "koltuk",
-      "model": "loungeChair"
+      "yön": 90,
+      "tür": "sandalye",
+      "model": "chairRounded",
+      "scale": 1.2
     },
     {
-      "id": "lounge-2",
+      "id": "t5-e",
       "pozisyon": {
-        "x": 5.9,
-        "y": 0.23,
-        "z": -0.9
+        "x": 5.66,
+        "y": 0.27,
+        "z": -1.0
       },
       "yön": 270,
-      "tür": "koltuk",
-      "model": "loungeChair"
+      "tür": "sandalye",
+      "model": "chairRounded",
+      "scale": 1.2
     },
     {
-      "id": "lounge-3",
+      "id": "t6-w",
       "pozisyon": {
-        "x": 5.9,
-        "y": 0.23,
-        "z": 0.4
+        "x": 4.34,
+        "y": 0.27,
+        "z": 1.0
+      },
+      "yön": 90,
+      "tür": "sandalye",
+      "model": "chairRounded",
+      "scale": 1.2
+    },
+    {
+      "id": "t6-e",
+      "pozisyon": {
+        "x": 5.66,
+        "y": 0.27,
+        "z": 1.0
       },
       "yön": 270,
-      "tür": "koltuk",
-      "model": "loungeChair"
+      "tür": "sandalye",
+      "model": "chairRounded",
+      "scale": 1.2
     }
   ],
   "decor": [
@@ -278,10 +300,10 @@
       "x": -4.0,
       "z": 0.0,
       "yaw": 0,
-      "scale": 1.36e-06,
+      "scale": 1.9e-06,
       "box": {
-        "w": 0.72,
-        "d": 0.59
+        "w": 1.0,
+        "d": 0.82
       }
     },
     {
@@ -289,10 +311,10 @@
       "x": 1.0,
       "z": 0.0,
       "yaw": 0,
-      "scale": 1.36e-06,
+      "scale": 1.9e-06,
       "box": {
-        "w": 0.72,
-        "d": 0.59
+        "w": 1.0,
+        "d": 0.82
       }
     },
     {
@@ -300,10 +322,10 @@
       "x": -1.5,
       "z": 3.0,
       "yaw": 0,
-      "scale": 1.36e-06,
+      "scale": 1.9e-06,
       "box": {
-        "w": 0.72,
-        "d": 0.59
+        "w": 1.0,
+        "d": 0.82
       }
     },
     {
@@ -311,20 +333,10 @@
       "x": 3.5,
       "z": 3.0,
       "yaw": 0,
-      "scale": 1.36e-06,
+      "scale": 1.9e-06,
       "box": {
-        "w": 0.72,
-        "d": 0.59
-      }
-    },
-    {
-      "model": "loungeSofa",
-      "x": -6.2,
-      "z": 2.0,
-      "yaw": 90,
-      "box": {
-        "w": 0.41,
-        "d": 0.98
+        "w": 1.0,
+        "d": 0.82
       }
     },
     {
@@ -345,6 +357,28 @@
       "box": {
         "w": 0.21,
         "d": 0.24
+      }
+    },
+    {
+      "model": "tableUltimate",
+      "x": 5.0,
+      "z": -1.0,
+      "yaw": 0,
+      "scale": 1.9e-06,
+      "box": {
+        "w": 1.0,
+        "d": 0.82
+      }
+    },
+    {
+      "model": "tableUltimate",
+      "x": 5.0,
+      "z": 1.0,
+      "yaw": 0,
+      "scale": 1.9e-06,
+      "box": {
+        "w": 1.0,
+        "d": 0.82
       }
     }
   ],

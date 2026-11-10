@@ -13,6 +13,13 @@
     "x": 0,
     "z": 4.6
   },
+  "service": {
+    "kitchen": {
+      "x": -7.35,
+      "z": -3.0,
+      "yaw": 90
+    }
+  },
   "theme": {
     "sky": "#c9d3dd",
     "fog": "#d9dde3",

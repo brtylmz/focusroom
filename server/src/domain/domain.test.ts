@@ -6,7 +6,7 @@ import { moderateChat } from './chatRules.js';
 import { InMemoryStudyRepository } from '../repository/studyRepository.js';
 import { RoomRegistry } from './registry.js';
 import { Room } from './room.js';
-import { ENVIRONMENTS, getEnvironment } from '@focusroom/shared';
+import { ENVIRONMENTS, SERVICE, getEnvironment, type MenuItemId } from '@focusroom/shared';
 
 const MIN = 60_000;
 
@@ -209,5 +209,117 @@ describe('Room', () => {
     expect(room.snapshot('holder-xxxx', 1_000).seats[NEAR_SPAWN_SEAT]).toBe('holder-xxxx');
     room.remove('holder-xxxx', 2_000);
     expect(room.snapshot('holder-xxxx', 2_000).seats[NEAR_SPAWN_SEAT]).toBeNull();
+  });
+});
+
+describe('Room orders', () => {
+  const env = ENVIRONMENTS.find((e) => e.id === 'cafe')!;
+  const SEAT = 't3-s';
+  const OTHER_SEAT = 't3-n';
+  const newRoom = () => new Room('cafe-orders', env, new InMemoryStudyRepository(), { blocklist: [] });
+  const join = (room: Room, id: string, now = 0) =>
+    room.join({ sessionId: id, nickname: id, characterId: 'character-a', socketId: `sock-${id}` }, now);
+
+  it('rejects an order from a player who is not seated', () => {
+    const room = newRoom();
+    join(room, 'stander-xxxx');
+    expect(room.placeOrder('stander-xxxx', 'coffee', 0)).toEqual({ ok: false, error: 'not-seated' });
+    expect(room.placeOrder('ghost-xxxxxx', 'coffee', 0)).toEqual({ ok: false, error: 'not-in-room' });
+  });
+
+  it('accepts an order from a seated player and lists it in the snapshot', () => {
+    const room = newRoom();
+    join(room, 'sitter-xxxxx');
+    room.sit('sitter-xxxxx', SEAT, 0);
+    const placed = room.placeOrder('sitter-xxxxx', 'tea', 0);
+    expect(placed.ok).toBe(true);
+    if (!placed.ok) return;
+    expect(placed.order).toMatchObject({
+      seatId: SEAT,
+      playerId: 'sitter-xxxxx',
+      itemId: 'tea',
+      state: 'preparing',
+    });
+    expect(placed.order.travelMs).toBeGreaterThan(0);
+    expect(room.snapshot('sitter-xxxxx', 0).orders).toEqual([placed.order]);
+  });
+
+  it('rejects items that are not on the menu', () => {
+    const room = newRoom();
+    join(room, 'picky-xxxxxx');
+    room.sit('picky-xxxxxx', SEAT, 0);
+    expect(room.placeOrder('picky-xxxxxx', 'pizza' as MenuItemId, 0)).toEqual({ ok: false, error: 'unknown-item' });
+  });
+
+  it('walks an order through preparing, delivering and served', () => {
+    const room = newRoom();
+    join(room, 'timed-xxxxxx');
+    room.sit('timed-xxxxxx', SEAT, 0);
+    const placed = room.placeOrder('timed-xxxxxx', 'cake', 0);
+    if (!placed.ok) throw new Error('order rejected');
+    const travelMs = placed.order.travelMs;
+    expect(room.tickOrders(0)).toEqual([]);
+    expect(room.tickOrders(SERVICE.prepareMs - 1)).toEqual([]);
+    expect(room.tickOrders(SERVICE.prepareMs).map((o) => o.state)).toEqual(['delivering']);
+    expect(room.tickOrders(SERVICE.prepareMs + travelMs - 1)).toEqual([]);
+    expect(room.tickOrders(SERVICE.prepareMs + travelMs).map((o) => o.state)).toEqual(['served']);
+    expect(room.snapshot('timed-xxxxxx', SERVICE.prepareMs + travelMs).orders[0]!.state).toBe('served');
+  });
+
+  it('serves two orders in FIFO order and waits for the walk back', () => {
+    const room = newRoom();
+    join(room, 'first-xxxxx');
+    join(room, 'second-xxxx');
+    room.sit('first-xxxxx', SEAT, 0);
+    room.sit('second-xxxx', OTHER_SEAT, 0);
+    const first = room.placeOrder('first-xxxxx', 'coffee', 0);
+    const second = room.placeOrder('second-xxxx', 'water', 0);
+    if (!first.ok || !second.ok) throw new Error('order rejected');
+    const travelA = first.order.travelMs;
+    const travelB = second.order.travelMs;
+    expect(room.snapshot('first-xxxxx', 0).orders.map((o) => o.id)).toEqual([first.order.id, second.order.id]);
+    room.tickOrders(0);
+    expect(room.tickOrders(SERVICE.prepareMs + travelA).map((o) => o.state)).toEqual(['served']);
+    const busyUntil = SERVICE.prepareMs + 2 * travelA;
+    expect(room.tickOrders(busyUntil - 1)).toEqual([]);
+    expect(room.tickOrders(busyUntil)).toEqual([]);
+    expect(room.tickOrders(busyUntil + SERVICE.prepareMs).map((o) => o.state)).toEqual(['delivering']);
+    expect(room.tickOrders(busyUntil + SERVICE.prepareMs + travelB).map((o) => o.state)).toEqual(['served']);
+  });
+
+  it('caps live orders per seat and enforces the per-player cooldown', () => {
+    const room = newRoom();
+    join(room, 'greedy-xxxxx');
+    room.sit('greedy-xxxxx', SEAT, 0);
+    expect(room.placeOrder('greedy-xxxxx', 'coffee', 0).ok).toBe(true);
+    expect(room.placeOrder('greedy-xxxxx', 'tea', 1)).toEqual({ ok: false, error: 'rate-limited' });
+    expect(room.placeOrder('greedy-xxxxx', 'tea', SERVICE.orderCooldownMs).ok).toBe(true);
+    expect(room.placeOrder('greedy-xxxxx', 'water', 2 * SERVICE.orderCooldownMs).ok).toBe(true);
+    expect(room.placeOrder('greedy-xxxxx', 'cake', 3 * SERVICE.orderCooldownMs)).toEqual({
+      ok: false,
+      error: 'order-limit',
+    });
+  });
+
+  it('drops the orders of a seat when the player stands up', () => {
+    const room = newRoom();
+    join(room, 'leaver-xxxxx');
+    room.sit('leaver-xxxxx', SEAT, 0);
+    const placed = room.placeOrder('leaver-xxxxx', 'sandwich', 0);
+    if (!placed.ok) throw new Error('order rejected');
+    const stood = room.stand('leaver-xxxxx', 1_000);
+    expect(stood.ok).toBe(true);
+    if (!stood.ok) return;
+    expect(stood.removedOrders).toEqual([{ orderId: placed.order.id, reason: 'stood' }]);
+    expect(room.snapshot('leaver-xxxxx', 1_000).orders).toEqual([]);
+  });
+
+  it('drops the orders of a player who leaves the room', () => {
+    const room = newRoom();
+    join(room, 'gone-xxxxxxx');
+    room.sit('gone-xxxxxxx', SEAT, 0);
+    const placed = room.placeOrder('gone-xxxxxxx', 'cookie', 0);
+    if (!placed.ok) throw new Error('order rejected');
+    expect(room.remove('gone-xxxxxxx', 1_000)?.removedOrders).toEqual([{ orderId: placed.order.id, reason: 'left' }]);
   });
 });

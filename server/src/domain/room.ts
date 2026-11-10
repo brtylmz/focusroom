@@ -15,6 +15,8 @@ import {
   type ChatMessage,
   type EnvironmentDef,
   type ErrorCode,
+  type MenuItemId,
+  type OrderPublic,
   type PlayerMove,
   type PlayerPublic,
   type RoomSnapshot,
@@ -29,6 +31,7 @@ import {
 import { serverConfig } from '../config.js';
 import type { StudyRepository } from '../repository/studyRepository.js';
 import { moderateChat, type PreviousMessage } from './chatRules.js';
+import { Waiter, type PlaceOrderOutcome, type RemovedOrder } from './orders.js';
 import { SeatManager } from './seats.js';
 import { SlidingWindowLimiter } from './rateLimiter.js';
 import { StudyTracker } from './studyTracker.js';
@@ -64,13 +67,15 @@ export type JoinOutcome =
   | { ok: false; error: ErrorCode };
 
 export type SitOutcome = { ok: true; change: SeatChange } | { ok: false; error: ErrorCode };
-export type StandOutcome = { ok: true; change: SeatChange } | { ok: false; error: ErrorCode };
+export type StandOutcome =
+  | { ok: true; change: SeatChange; removedOrders: RemovedOrder[] }
+  | { ok: false; error: ErrorCode };
 export type MoveOutcome =
   | { kind: 'accepted'; move: PlayerMove }
   | { kind: 'corrected'; position: Vec3; yaw: number }
   | { kind: 'rejected'; error: ErrorCode };
 export type ChatOutcome = { ok: true; message: ChatMessage } | { ok: false; error: ErrorCode };
-export type RemoveOutcome = { nickname: string } | null;
+export type RemoveOutcome = { nickname: string; removedOrders: RemovedOrder[] } | null;
 
 export interface RoomOptions {
   blocklist: readonly string[];
@@ -86,6 +91,7 @@ export class Room {
   private readonly walkMap: WalkMap;
   private readonly seatById: Map<string, SeatDef>;
   private readonly seats: SeatManager;
+  private readonly waiter: Waiter;
   private readonly players = new Map<string, PlayerRecord>();
   private readonly history: ChatMessage[] = [];
   private messageSeq = 0;
@@ -103,6 +109,7 @@ export class Room {
     this.walkMap = buildWalkMap(env);
     this.seatById = new Map(env.seats.map((s) => [s.id, s]));
     this.seats = new SeatManager(env.seats);
+    this.waiter = new Waiter(id, env.service, this.seatById);
   }
 
   get size(): number {
@@ -175,9 +182,10 @@ export class Room {
     const p = this.players.get(playerId);
     if (!p) return null;
     p.tracker.update(false, now);
+    const removedOrders = this.waiter.removeByPlayer(playerId, 'left');
     this.seats.release(playerId);
     this.players.delete(playerId);
-    return { nickname: p.nickname };
+    return { nickname: p.nickname, removedOrders };
   }
 
   sit(playerId: string, seatId: string, now: number): SitOutcome {
@@ -219,7 +227,20 @@ export class Room {
     p.moving = false;
     p.lastMoveAt = now;
     p.tracker.update(false, now);
-    return { ok: true, change: { playerId, seatId: null, position: { ...p.position }, yaw: p.yaw } };
+    const removedOrders = this.waiter.removeByPlayer(playerId, 'stood');
+    return { ok: true, change: { playerId, seatId: null, position: { ...p.position }, yaw: p.yaw }, removedOrders };
+  }
+
+  placeOrder(playerId: string, itemId: MenuItemId, now: number): PlaceOrderOutcome {
+    const p = this.players.get(playerId);
+    if (!p || !p.connected) return { ok: false, error: 'not-in-room' };
+    if (p.seatId === null) return { ok: false, error: 'not-seated' };
+    return this.waiter.place(p.id, p.seatId, itemId, now);
+  }
+
+  /** Advances the waiter queue and returns the orders whose state changed. */
+  tickOrders(now: number): OrderPublic[] {
+    return this.waiter.tick(now);
   }
 
   move(playerId: string, input: PlayerMove, now: number): MoveOutcome {
@@ -315,6 +336,7 @@ export class Room {
       players: [...this.players.values()].map((p) => this.toPublic(p, now)),
       seats: this.seats.snapshot(),
       messages: [...this.history],
+      orders: this.waiter.snapshot(),
       board: this.board(now),
       serverTime: now,
     };
