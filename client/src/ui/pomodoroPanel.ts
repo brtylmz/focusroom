@@ -4,6 +4,7 @@ import { el } from './dom.js';
 export interface PomodoroHooks {
   onChange(): void;
   onEvent(event: PomodoroEvent): void;
+  onTick?(clock: string, running: boolean): void;
 }
 
 /** Big countdown with start/pause/reset/skip. Controls other than pause need a seat. */
@@ -29,8 +30,7 @@ export class PomodoroPanel {
     this.reset = el('button', { text: tr.pomodoro.reset, on: { click: () => this.onReset() } });
     this.skip = el('button', { text: tr.pomodoro.skip, on: { click: () => this.onSkip() } });
     this.hint = el('p', { class: 'hint', text: tr.pomodoro.needSeat });
-    this.element = el('div', { class: 'panel collapsible-body' }, [
-      el('div', { class: 'collapsible-head' }, [el('h2', { text: tr.pomodoro.heading })]),
+    this.element = el('div', { class: 'drawer-view pomodoro-view' }, [
       this.clock,
       this.phase,
       el('div', { class: 'row-buttons' }, [this.toggle, this.reset, this.skip]),
@@ -62,6 +62,7 @@ export class PomodoroPanel {
     if (text !== this.lastClock) {
       this.lastClock = text;
       this.clock.textContent = text;
+      this.hooks.onTick?.(text, this.timer.status === 'running');
     }
   }
 
@@ -79,8 +80,10 @@ export class PomodoroPanel {
     this.skip.disabled = !this.seated;
     this.toggle.disabled = !this.seated && !running;
     this.hint.hidden = this.seated;
-    this.clock.textContent = formatClock(this.timer.remainingMsNow());
-    this.lastClock = this.clock.textContent;
+    const text = formatClock(this.timer.remainingMsNow());
+    this.clock.textContent = text;
+    this.lastClock = text;
+    this.hooks.onTick?.(text, running);
   }
 
   pauseIfRunning(): boolean {

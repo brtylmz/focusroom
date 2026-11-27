@@ -1,4 +1,5 @@
 import type {
+  CharacterAppearance,
   ChatMessage,
   CharacterId,
   EnvironmentId,
@@ -40,6 +41,8 @@ export interface JoinRequest {
   sessionId: string;
   nickname: string;
   characterId: CharacterId;
+  appearance?: CharacterAppearance;
+  activeGoal?: string | null;
   /** Set on reconnect so the server can reattach the existing player. */
   instanceId?: string;
 }
@@ -54,6 +57,7 @@ export interface ClientToServerEvents {
   'koltuk:oturmayı-dene': (req: { seatId: string }, ack: (res: ActionResult) => void) => void;
   'koltuk:kalk': (ack: (res: ActionResult) => void) => void;
   'oyuncu:çalışma-durumu': (req: { mode: StudyMode }) => void;
+  'oyuncu:hedef-güncelle': (req: { goal: string | null }, ack?: (res: ActionResult) => void) => void;
   'sohbet:mesaj-gönder': (req: { text: string }, ack: (res: ActionResult) => void) => void;
   'sohbet:şikayet': (req: { messageId: string }, ack: (res: ActionResult) => void) => void;
   'sipariş:ver': (req: { itemId: MenuItemId }, ack: (res: ActionResult) => void) => void;
@@ -66,6 +70,7 @@ export interface ServerToClientEvents {
   'oyuncu:bağlantı': (payload: { playerId: string; connected: boolean }) => void;
   'oyuncu:hareket': (move: RemotePlayerMove) => void;
   'oyuncu:konum-düzeltildi': (pos: { position: Vec3; yaw: number }) => void;
+  'oyuncu:hedef': (payload: { playerId: string; goal: string | null }) => void;
   'koltuk:güncellendi': (change: SeatChange) => void;
   'sohbet:mesaj': (message: ChatMessage) => void;
   'sipariş:güncellendi': (order: OrderPublic) => void;

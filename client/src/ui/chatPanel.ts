@@ -6,22 +6,19 @@ export interface ChatHooks {
   report(messageId: string): void;
   mutesChanged(): void;
   onError(text: string): void;
+  onUnreadChange?(unread: number): void;
 }
 
 const ACCENT = new Map(CHARACTERS.map((c) => [c.id, c.accent]));
 
 export class ChatPanel {
   readonly element: HTMLElement;
-  readonly header: HTMLElement;
-  private readonly body: HTMLElement;
   private readonly log: HTMLElement;
   private readonly input: HTMLTextAreaElement;
   private readonly counter: HTMLElement;
   private readonly sendButton: HTMLButtonElement;
-  private readonly badge: HTMLElement;
-  private readonly toggleButton: HTMLButtonElement;
   private messages: ChatMessage[] = [];
-  private open = true;
+  private open = false;
   private unread = 0;
   private sending = false;
 
@@ -31,18 +28,6 @@ export class ChatPanel {
     private readonly mutes: Set<string>,
     private readonly hooks: ChatHooks,
   ) {
-    this.badge = el('span', { class: 'badge', attrs: { hidden: '' } });
-    this.toggleButton = el('button', {
-      class: 'ghost small',
-      text: '−',
-      attrs: { 'aria-expanded': 'true', 'aria-label': 'Sohbeti aç/kapat' },
-      on: { click: () => this.setOpen(!this.open) },
-    });
-    this.header = el('div', { class: 'collapsible-head' }, [
-      el('h2', { text: tr.chat.heading }),
-      el('div', { class: 'row-buttons' }, [this.badge, this.toggleButton]),
-    ]);
-
     this.log = el('div', { class: 'chat-log', attrs: { role: 'log', 'aria-live': 'polite' } });
     this.input = el('textarea', {
       attrs: {
@@ -60,8 +45,12 @@ export class ChatPanel {
     this.sendButton = el('button', { class: 'primary', text: tr.chat.send, on: { click: () => void this.submit() } });
     const form = el('div', { class: 'chat-form' }, [this.input, this.sendButton]);
 
-    this.body = el('div', { class: 'collapsible-body' }, [this.log, form, this.counter]);
-    this.element = el('div', { class: 'panel', attrs: { 'aria-label': tr.chat.heading } }, [this.header, this.body]);
+    this.element = el('div', { class: 'drawer-view chat-view', attrs: { 'aria-label': tr.chat.heading } }, [
+      this.log,
+      form,
+      this.counter,
+    ]);
+    this.element.hidden = true;
     parent.append(this.element);
     this.updateCounter();
   }
@@ -81,13 +70,11 @@ export class ChatPanel {
     if (atBottom) scrollTarget.scrollTop = scrollTarget.scrollHeight;
     if (!this.open && message.authorId !== this.selfId) {
       this.unread += 1;
-      this.badge.textContent = tr.chat.unread(this.unread);
-      this.badge.hidden = false;
+      this.hooks.onUnreadChange?.(this.unread);
     }
   }
 
   focusInput(): void {
-    this.setOpen(true);
     this.input.focus();
   }
 
@@ -97,12 +84,9 @@ export class ChatPanel {
 
   setOpen(open: boolean): void {
     this.open = open;
-    this.body.hidden = !open;
-    this.toggleButton.textContent = open ? '−' : '+';
-    this.toggleButton.setAttribute('aria-expanded', String(open));
     if (open) {
       this.unread = 0;
-      this.badge.hidden = true;
+      this.hooks.onUnreadChange?.(0);
       this.log.scrollTop = this.log.scrollHeight;
     }
   }

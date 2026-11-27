@@ -323,3 +323,44 @@ describe('Room orders', () => {
     expect(room.remove('gone-xxxxxxx', 1_000)?.removedOrders).toEqual([{ orderId: placed.order.id, reason: 'left' }]);
   });
 });
+
+describe('Room goals', () => {
+  const env = ENVIRONMENTS.find((e) => e.id === 'library')!;
+  const newRoom = () => new Room('library-goals', env, new InMemoryStudyRepository(), { blocklist: ['yasak'] });
+
+  it('sets, broadcasts in snapshot/board, and clears active goals', () => {
+    const room = newRoom();
+    room.join({ sessionId: 'studier-xxxx', nickname: 'Ada', characterId: 'character-a', socketId: 's1' }, 0);
+    expect(room.setGoal('studier-xxxx', 'Lineer cebir tekrar')).toEqual({ ok: true, goal: 'Lineer cebir tekrar' });
+
+    const snap = room.snapshot('studier-xxxx', 100);
+    expect(snap.players[0]!.activeGoal).toBe('Lineer cebir tekrar');
+    expect(room.board(100).rows[0]!.activeGoal).toBe('Lineer cebir tekrar');
+
+    expect(room.setGoal('studier-xxxx', null)).toEqual({ ok: true, goal: null });
+    expect(room.snapshot('studier-xxxx', 200).players[0]!.activeGoal).toBeNull();
+  });
+
+  it('sanitizes HTML, masks blocked words, and rejects overlong goals', () => {
+    const room = newRoom();
+    room.join({ sessionId: 'studier-yyyy', nickname: 'Bora', characterId: 'character-b', socketId: 's2' }, 0);
+
+    expect(room.setGoal('studier-yyyy', '<b>yasak</b> konu\u0007')).toEqual({ ok: true, goal: '***** konu' });
+    expect(room.setGoal('studier-yyyy', 'a'.repeat(61))).toEqual({ ok: false, error: 'invalid-request' });
+  });
+
+  it('accepts an initial activeGoal on join', () => {
+    const room = newRoom();
+    room.join(
+      {
+        sessionId: 'studier-zzzz',
+        nickname: 'Cem',
+        characterId: 'character-c',
+        activeGoal: 'Tez özeti yaz',
+        socketId: 's3',
+      },
+      0,
+    );
+    expect(room.snapshot('studier-zzzz', 0).players[0]!.activeGoal).toBe('Tez özeti yaz');
+  });
+});

@@ -15,10 +15,9 @@
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "npm run dev -w @focusroom/server",
-    "dev:client": "npm run assets && npm run dev -w @focusroom/client",
-    "build": "npm run assets && npm run typecheck && npm run build -w @focusroom/client",
-    "start": "npm run assets && npm run build -w @focusroom/client && npm run start -w @focusroom/server",
-    "assets": "node scripts/sync-assets.mjs",
+    "dev:client": "npm run dev -w @focusroom/client",
+    "build": "npm run typecheck && npm run build -w @focusroom/client",
+    "start": "npm run build -w @focusroom/client && npm run start -w @focusroom/server",
     "typecheck": "npm run typecheck -w @focusroom/shared && npm run typecheck -w @focusroom/server && npm run typecheck -w @focusroom/client",
     "test": "vitest run",
     "lint": "eslint .",

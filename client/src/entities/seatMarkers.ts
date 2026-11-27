@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { EnvironmentDef } from '@focusroom/shared';
 
-const FREE_COLOR = 0x3fb950;
-const OCCUPIED_COLOR = 0xe5484d;
+const FREE_COLOR = 0x52c480;
+const OCCUPIED_COLOR = 0xd9735b;
+const FREE_OPACITY = 0.36;
+const OCCUPIED_OPACITY = 0.22;
 
-/** Floor rings and invisible click targets for every seat of an environment. */
+/** Subtle floor rings and invisible click targets for every seat of an environment. */
 export class SeatMarkers {
   readonly group = new THREE.Group();
   readonly hitTargets: THREE.Object3D[] = [];
@@ -13,9 +15,9 @@ export class SeatMarkers {
   private readonly materials: THREE.Material[] = [];
 
   constructor(env: EnvironmentDef) {
-    const ringGeometry = new THREE.RingGeometry(0.26, 0.4, 32);
+    const ringGeometry = new THREE.RingGeometry(0.21, 0.245, 36);
     ringGeometry.rotateX(-Math.PI / 2);
-    const hitGeometry = new THREE.CircleGeometry(0.6, 16);
+    const hitGeometry = new THREE.CircleGeometry(0.55, 16);
     hitGeometry.rotateX(-Math.PI / 2);
     this.geometries.push(ringGeometry, hitGeometry);
 
@@ -26,12 +28,12 @@ export class SeatMarkers {
       const ringMaterial = new THREE.MeshBasicMaterial({
         color: FREE_COLOR,
         transparent: true,
-        opacity: 0.85,
+        opacity: FREE_OPACITY,
         depthWrite: false,
       });
       this.materials.push(ringMaterial);
       const ring = new THREE.Mesh(ringGeometry, ringMaterial);
-      ring.position.set(seat.pozisyon.x, 0.02, seat.pozisyon.z);
+      ring.position.set(seat.pozisyon.x, 0.012, seat.pozisyon.z);
       ring.renderOrder = 1;
 
       const hit = new THREE.Mesh(hitGeometry, hitMaterial);
@@ -45,7 +47,10 @@ export class SeatMarkers {
   }
 
   setOccupied(seatId: string, occupied: boolean): void {
-    this.rings.get(seatId)?.material.color.setHex(occupied ? OCCUPIED_COLOR : FREE_COLOR);
+    const ring = this.rings.get(seatId);
+    if (!ring) return;
+    ring.material.color.setHex(occupied ? OCCUPIED_COLOR : FREE_COLOR);
+    ring.material.opacity = occupied ? OCCUPIED_OPACITY : FREE_OPACITY;
   }
 
   seatIdOf(object: THREE.Object3D): string | null {

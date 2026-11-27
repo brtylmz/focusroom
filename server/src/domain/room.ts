@@ -9,8 +9,11 @@ import {
   findStandSpot,
   formatMinutesLabel,
   isWalkable,
+  maskBlockedWords,
+  sanitizeGoalText,
   tr,
   type ActivityStatus,
+  type CharacterAppearance,
   type CharacterId,
   type ChatMessage,
   type EnvironmentDef,
@@ -40,6 +43,8 @@ interface PlayerRecord {
   id: string;
   nickname: string;
   characterId: CharacterId;
+  appearance?: CharacterAppearance;
+  activeGoal: string | null;
   position: Vec3;
   yaw: number;
   moving: boolean;
@@ -59,6 +64,8 @@ export interface JoinInput {
   sessionId: string;
   nickname: string;
   characterId: CharacterId;
+  appearance?: CharacterAppearance;
+  activeGoal?: string | null;
   socketId: string;
 }
 
@@ -138,16 +145,24 @@ export class Room {
       existing.socketId = input.socketId;
       existing.nickname = input.nickname;
       existing.characterId = input.characterId;
+      existing.appearance = input.appearance;
+      if (input.activeGoal !== undefined) {
+        const parsedGoal = this.parseGoal(input.activeGoal);
+        existing.activeGoal = parsedGoal.ok ? parsedGoal.goal : null;
+      }
       existing.lastMoveAt = now;
       return { ok: true, kind, player: this.toPublic(existing, now), previousSocketId };
     }
     if (this.size >= this.capacity) return { ok: false, error: 'room-full' };
 
+    const initialGoal = input.activeGoal !== undefined ? this.parseGoal(input.activeGoal) : null;
     const tracker = new StudyTracker((ms, at) => this.credit(input.sessionId, ms, at));
     const player: PlayerRecord = {
       id: input.sessionId,
       nickname: input.nickname,
       characterId: input.characterId,
+      appearance: input.appearance,
+      activeGoal: initialGoal?.ok ? initialGoal.goal : null,
       position: { x: this.env.spawn.x, y: 0, z: this.env.spawn.z },
       yaw: 0,
       moving: false,
@@ -270,6 +285,15 @@ export class Room {
     return true;
   }
 
+  setGoal(playerId: string, raw: unknown): { ok: true; goal: string | null } | { ok: false; error: ErrorCode } {
+    const p = this.players.get(playerId);
+    if (!p || !p.connected) return { ok: false, error: 'not-in-room' };
+    const parsed = this.parseGoal(raw);
+    if (!parsed.ok) return parsed;
+    p.activeGoal = parsed.goal;
+    return { ok: true, goal: p.activeGoal };
+  }
+
   postMessage(playerId: string, raw: unknown, now: number): ChatOutcome {
     const p = this.players.get(playerId);
     if (!p || !p.connected) return { ok: false, error: 'not-in-room' };
@@ -320,6 +344,7 @@ export class Room {
         nickname: p.nickname,
         characterId: p.characterId,
         status: this.statusOf(p, now),
+        activeGoal: p.activeGoal,
         connected: p.connected,
         visitMinutes: Math.floor(p.tracker.liveVisitMs(now) / MINUTE_MS),
         todayMinutes: Math.floor(this.studyRepo.getFocusMs(p.id, todayKey) / MINUTE_MS),
@@ -347,6 +372,8 @@ export class Room {
       id: p.id,
       nickname: p.nickname,
       characterId: p.characterId,
+      ...(p.appearance ? { appearance: p.appearance } : {}),
+      activeGoal: p.activeGoal,
       position: { ...p.position },
       yaw: p.yaw,
       moving: p.moving,
@@ -354,6 +381,13 @@ export class Room {
       mode: this.effectiveMode(p, now),
       connected: p.connected,
     };
+  }
+
+  private parseGoal(raw: unknown): { ok: true; goal: string | null } | { ok: false; error: ErrorCode } {
+    if (raw === null || raw === undefined || raw === '') return { ok: true, goal: null };
+    const sanitized = sanitizeGoalText(raw);
+    if (!sanitized.ok) return { ok: false, error: 'invalid-request' };
+    return { ok: true, goal: maskBlockedWords(sanitized.value, this.options.blocklist) };
   }
 
   private isStudying(p: PlayerRecord, now: number): boolean {

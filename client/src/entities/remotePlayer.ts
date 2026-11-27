@@ -23,6 +23,7 @@ export class RemotePlayer {
     if (player.seatId) this.setSeated(player.position, player.yaw);
     else this.setStanding(player.position, player.yaw, now);
     this.avatar.setAway(!player.connected);
+    this.avatar.setGoal(player.activeGoal ?? null);
   }
 
   pushMove(move: { x: number; z: number; yaw: number; moving: boolean }, now: number): void {

@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { degToRad, type DecorDef, type EnvironmentDef, type EnvironmentId } from '@focusroom/shared';
 import { SeatMarkers } from '../entities/seatMarkers.js';
-import { furnitureUrl, loadGltf } from '../systems/assets.js';
 import { addKitchen } from './kitchen.js';
+import { buildModernProcedural } from './modernFurniture.js';
 
 export type Quality = 'low' | 'medium' | 'high';
 
@@ -11,18 +11,14 @@ export function enclosedHeight(id: EnvironmentId): number | null {
   return ENCLOSED[id] ? WALL_HEIGHT[id] : null;
 }
 
-const ENCLOSED: Partial<Record<EnvironmentId, true>> = { library: true, cafe: true, lounge: true };
-const WALL_HEIGHT: Record<EnvironmentId, number> = { library: 3.0, cafe: 3.0, office: 2.4, park: 0.45, lounge: 3.0 };
-const MAX_POINT_LIGHTS = 4;
-const CEILING_LAMP_SCALE = 0.55;
+const ENCLOSED: Partial<Record<EnvironmentId, true>> = { library: true, cafe: true, office: true, lounge: true };
+const WALL_HEIGHT: Record<EnvironmentId, number> = { library: 3.0, cafe: 3.0, office: 3.0, park: 0.45, lounge: 3.0 };
 
 export interface SceneContext {
   env: EnvironmentDef;
   scene: THREE.Scene;
   root: THREE.Group;
   quality: Quality;
-  /** Hanging chandelier with a warm point light. */
-  addPendantLamp(x: number, z: number, height: number, color: string): void;
 }
 
 export interface SceneModule {
@@ -48,25 +44,48 @@ function material(color: string, roughness = 0.85): THREE.MeshStandardMaterial {
   return m;
 }
 
-/** Builds a closed wooden door flush against the south wall, opening toward the room. */
+/** Builds a modern architectural oak-and-glass double door flush against the south wall. */
 export function addDoor(ctx: SceneContext): void {
   const { maxZ } = ctx.env.bounds;
-  const wood = new THREE.MeshStandardMaterial({ color: '#7a4e2d', roughness: 0.7 });
-  const trim = new THREE.MeshStandardMaterial({ color: '#4a2e18', roughness: 0.6 });
+  const shadows = ctx.quality !== 'low';
+  const oak = new THREE.MeshStandardMaterial({ color: '#6b472b', roughness: 0.58 });
+  const frame = new THREE.MeshStandardMaterial({ color: '#222428', roughness: 0.48, metalness: 0.45 });
+  const brass = new THREE.MeshStandardMaterial({ color: '#c8a25a', roughness: 0.28, metalness: 0.82 });
+  const glass = new THREE.MeshStandardMaterial({
+    color: '#c8d8e6',
+    emissive: '#384658',
+    emissiveIntensity: 0.25,
+    roughness: 0.18,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.55,
+  });
   const group = new THREE.Group();
-  const z = maxZ - 0.09;
-  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, zz: number) => {
-    const mesh = new THREE.Mesh(geometry, material);
+  const z = maxZ - 0.08;
+  const doorH = 1.48;
+  const doorW = 1.24;
+  const add = (geometry: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, zz: number) => {
+    const mesh = new THREE.Mesh(geometry, mat);
     mesh.position.set(x, y, zz);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    mesh.castShadow = shadows;
+    mesh.receiveShadow = shadows;
     group.add(mesh);
   };
-  add(new THREE.BoxGeometry(0.9, 2.1, 0.05), wood, 0, 1.05, z);
-  add(new THREE.BoxGeometry(1.1, 0.08, 0.06), trim, 0, 2.14, z);
-  add(new THREE.BoxGeometry(0.08, 2.1, 0.06), trim, -0.54, 1.05, z);
-  add(new THREE.BoxGeometry(0.08, 2.1, 0.06), trim, 0.54, 1.05, z);
-  add(new THREE.SphereGeometry(0.03, 12, 8), trim, 0.35, 1.0, z - 0.04);
+  // Outer matte black architectural frame
+  add(new THREE.BoxGeometry(doorW + 0.12, 0.06, 0.08), frame, 0, doorH + 0.03, z);
+  add(new THREE.BoxGeometry(0.06, doorH, 0.08), frame, -doorW / 2 - 0.03, doorH / 2, z);
+  add(new THREE.BoxGeometry(0.06, doorH, 0.08), frame, doorW / 2 + 0.03, doorH / 2, z);
+  // Two oak door leaves with frosted glass panels
+  for (const sx of [-1, 1]) {
+    const cx = sx * (doorW / 4);
+    add(new THREE.BoxGeometry(doorW / 2 - 0.02, 0.36, 0.045), oak, cx, 0.18, z);
+    add(new THREE.BoxGeometry(0.065, doorH - 0.36, 0.045), oak, cx - doorW / 4 + 0.042, 0.36 + (doorH - 0.36) / 2, z);
+    add(new THREE.BoxGeometry(0.065, doorH - 0.36, 0.045), oak, cx + doorW / 4 - 0.042, 0.36 + (doorH - 0.36) / 2, z);
+    add(new THREE.BoxGeometry(doorW / 2 - 0.02, 0.07, 0.045), oak, cx, doorH - 0.035, z);
+    add(new THREE.BoxGeometry(doorW / 2 - 0.16, doorH - 0.46, 0.015), glass, cx, 0.36 + (doorH - 0.43) / 2, z);
+    // Vertical brass architectural pull bar
+    add(new THREE.CylinderGeometry(0.008, 0.008, 0.34, 10), brass, sx * 0.065, 0.68, z - 0.04);
+  }
   ctx.root.add(group);
 }
 
@@ -144,41 +163,29 @@ export async function buildEnvironment(
     sun.shadow.normalBias = 0.02;
   }
 
-  let pointLights = 0;
-  const lampLoads: Promise<unknown>[] = [];
   const ctx: SceneContext = {
     env,
     scene,
     root,
     quality,
-    addPendantLamp(x, z, height, color) {
-      const anchorY = wallHeight + height;
-      lampLoads.push(placeCeilingLamp(x, anchorY, z, root));
-      if (pointLights < MAX_POINT_LIGHTS) {
-        pointLights += 1;
-        const light = new THREE.PointLight(color, 1.2, 7, 1.6);
-        light.position.set(x, anchorY - 0.3, z);
-        root.add(light);
-      }
-    },
   };
 
-  const decorations: Promise<unknown>[] = [];
-  for (const decor of env.decor) decorations.push(placeDecor(decor, root, quality));
+  for (const decor of env.decor) placeDecor(decor, root, quality);
   for (const seat of env.seats) {
-    if (seat.model) {
-      decorations.push(
-        placeFurniture(seat.model, seat.pozisyon.x, seat.pozisyon.z, seat.yön, root, quality, {
-          scale: seat.scale,
-          tint: seat.tint,
-        }),
-      );
-    }
+    if (!seat.model) continue;
+    const kind = proceduralKind(seat.model);
+    const group = buildProcedural(
+      kind,
+      { model: seat.model, x: seat.pozisyon.x, z: seat.pozisyon.z, yaw: seat.yön, scale: seat.scale, tint: seat.tint },
+      quality,
+    );
+    group.position.set(seat.pozisyon.x, 0, seat.pozisyon.z);
+    group.rotation.y = degToRad(seat.yön);
+    if (seat.scale) group.scale.setScalar(seat.scale);
+    root.add(group);
   }
-  await Promise.all(decorations);
   await module.decorate(ctx);
   addKitchen(ctx);
-  await Promise.all(lampLoads);
 
   const seats = new SeatMarkers(env);
   root.add(seats.group);
@@ -194,83 +201,25 @@ export async function buildEnvironment(
   };
 }
 
-function placeDecor(decor: DecorDef, root: THREE.Group, quality: Quality): Promise<unknown> {
-  if (decor.model.startsWith('proc:')) {
-    const group = buildProcedural(decor.model.slice(5), decor, quality);
-    group.position.set(decor.x, 0, decor.z);
-    group.rotation.y = degToRad(decor.yaw);
-    root.add(group);
-    return Promise.resolve();
+function proceduralKind(model: string): string {
+  if (!model.startsWith('proc:')) {
+    throw new Error(`Unsupported non-procedural model: ${model}`);
   }
-  return placeFurniture(decor.model, decor.x, decor.z, decor.yaw, root, quality, decor);
+  return model.slice(5);
 }
 
-interface FurnitureOptions {
-  scale?: number;
-  y?: number;
-  tint?: string;
-}
-
-/** Places a chandelier whose origin is its attachment point, so it hangs below y. */
-async function placeCeilingLamp(x: number, y: number, z: number, root: THREE.Group): Promise<void> {
-  const gltf = await loadGltf(furnitureUrl('lightCeiling'));
-  const model = gltf.scene.clone(true);
-  model.scale.setScalar(CEILING_LAMP_SCALE);
-  model.position.set(x, y, z);
-  root.add(model);
-}
-
-/** Loads a furniture model and centres its footprint on (x, z) with its base on the floor. */
-/** Loads a model and centres its footprint on (x, z) with its base at height y (default: floor). */
-async function placeFurniture(
-  name: string,
-  x: number,
-  z: number,
-  yawDeg: number,
-  root: THREE.Group,
-  quality: Quality,
-  options: FurnitureOptions = {},
-): Promise<void> {
-  const gltf = await loadGltf(furnitureUrl(name));
-  const model = gltf.scene.clone(true);
-  model.scale.setScalar(options.scale ?? 1);
-  if (options.tint) tintModel(model, options.tint);
-  model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model);
-  const center = box.getCenter(new THREE.Vector3());
-  model.position.set(-center.x, -box.min.y, -center.z);
-  const holder = new THREE.Group();
-  holder.add(model);
-  holder.position.set(x, options.y ?? 0, z);
-  holder.rotation.y = degToRad(yawDeg);
-  if (quality !== 'low') {
-    holder.traverse((o) => {
-      if (o instanceof THREE.Mesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-  }
-  root.add(holder);
-}
-
-/** Replaces the colour of every mesh in a model (cloned materials, so cached models are untouched). */
-function tintModel(model: THREE.Object3D, color: string): void {
-  const apply = (m: THREE.Material): THREE.Material => {
-    const copy = m.clone();
-    if (copy instanceof THREE.MeshStandardMaterial) copy.color.set(color);
-    return copy;
-  };
-  model.traverse((o) => {
-    if (o instanceof THREE.Mesh) {
-      o.material = Array.isArray(o.material) ? o.material.map(apply) : apply(o.material);
-    }
-  });
+function placeDecor(decor: DecorDef, root: THREE.Group, quality: Quality): void {
+  const group = buildProcedural(proceduralKind(decor.model), decor, quality);
+  group.position.set(decor.x, decor.y ?? 0, decor.z);
+  group.rotation.y = degToRad(decor.yaw);
+  root.add(group);
 }
 
 function buildProcedural(kind: string, decor: DecorDef, quality: Quality): THREE.Group {
-  const group = new THREE.Group();
   const shadows = quality !== 'low';
+  const modern = buildModernProcedural(kind, decor, shadows);
+  if (modern) return modern;
+  const group = new THREE.Group();
   const add = (geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number) => {
     const mesh = new THREE.Mesh(geometry, material(color));
     mesh.position.set(x, y, z);
@@ -311,7 +260,12 @@ function buildProcedural(kind: string, decor: DecorDef, quality: Quality): THREE
     }
     case 'desk': {
       const topY = 0.37;
-      add(new THREE.BoxGeometry(w, 0.04, d), '#9b6b3f', 0, topY, 0);
+      const topMesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), material('#9b6b3f'));
+      topMesh.position.set(0, topY, 0);
+      topMesh.castShadow = shadows;
+      topMesh.receiveShadow = shadows;
+      topMesh.userData.isDeskSurface = true;
+      group.add(topMesh);
       const legX = w / 2 - 0.06;
       const legZ = d / 2 - 0.06;
       for (const sx of [-1, 1]) {

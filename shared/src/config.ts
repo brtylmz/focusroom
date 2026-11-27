@@ -21,6 +21,8 @@ export const LIMITS = {
   nicknameMax: 16,
   chatMaxLength: 200,
   chatHistory: 50,
+  goalMaxLength: 60,
+  maxGoals: 12,
 } as const;
 
 export const STUDY = {

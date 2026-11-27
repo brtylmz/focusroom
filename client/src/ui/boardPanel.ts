@@ -25,7 +25,6 @@ export class BoardPanel {
     private readonly selfId: string,
     private readonly mutes: Set<string>,
     private readonly onMutesChanged: () => void,
-    private readonly onToggle: (open: boolean) => void,
   ) {
     this.total = el('div', { class: 'room-today' });
     this.tbody = el('tbody');
@@ -44,29 +43,12 @@ export class BoardPanel {
       ]),
       this.tbody,
     ]);
-    const body = el('div', { class: 'collapsible-body' }, [
+    this.element = el('div', { class: 'drawer-view board-view', attrs: { 'aria-label': tr.board.heading } }, [
       this.total,
       el('div', { class: 'row-buttons' }, [this.sortButtons.study, this.sortButtons.name]),
       el('div', { class: 'board-scroll' }, [table]),
     ]);
-    const header = el('div', { class: 'collapsible-head' }, [
-      el('h2', { text: tr.board.heading }),
-      el('button', {
-        class: 'ghost small',
-        text: '−',
-        attrs: { 'aria-label': tr.board.heading },
-        on: {
-          click: (e) => {
-            const btn = e.currentTarget as HTMLButtonElement;
-            const open = body.hidden;
-            body.hidden = !open;
-            btn.textContent = open ? '−' : '+';
-            this.onToggle(open);
-          },
-        },
-      }),
-    ]);
-    this.element = el('div', { class: 'panel' }, [header, body]);
+    this.element.hidden = true;
     this.refreshSortButtons();
   }
 
@@ -138,8 +120,14 @@ export class BoardPanel {
         }),
       );
     }
+    const goalLine = row.activeGoal
+      ? el('div', { class: 'board-goal', attrs: { title: row.activeGoal } }, [
+          el('span', { class: 'goal-dot' }),
+          el('span', { text: row.activeGoal }),
+        ])
+      : null;
     return el('tr', { class: cls }, [
-      el('td', {}, [el('div', { class: 'board-person' }, personContent)]),
+      el('td', {}, [el('div', { class: 'board-person' }, personContent), goalLine]),
       el('td', { attrs: { 'data-label': tr.board.colVisit }, text: tr.board.minutes(row.visitMinutes) }),
       el('td', { attrs: { 'data-label': tr.board.colToday }, text: tr.board.minutes(row.todayMinutes) }),
       el('td', { attrs: { 'data-label': tr.board.colStatus } }, [pill]),

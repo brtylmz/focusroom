@@ -1,299 +1,56 @@
 {
   "id": "lounge",
   "name": "Çalışma Salonu",
-  "description": "Şömine başında ortak uzun masalar, grup çalışması için sıcak ışıklı salon.",
+  "description": "Şömine başında ortak ceviz masalar, sıcak pirinç avizeler ve sakin akşam atmosferi.",
   "capacity": 12,
-  "bounds": {
-    "minX": -7,
-    "maxX": 7,
-    "minZ": -5,
-    "maxZ": 5
-  },
-  "spawn": {
-    "x": 0,
-    "z": 3.8
-  },
-  "service": {
-    "kitchen": {
-      "x": 0.0,
-      "z": -4.35,
-      "yaw": 0
-    }
-  },
+  "bounds": { "minX": -7, "maxX": 7, "minZ": -5, "maxZ": 5 },
+  "spawn": { "x": 0, "z": 3.8 },
+  "service": { "kitchen": { "x": -4.6, "z": -4.35, "yaw": 0 } },
   "theme": {
-    "sky": "#1d1618",
-    "fog": "#1d1618",
-    "fogNear": 18,
-    "fogFar": 40,
-    "ambient": "#ffc9a0",
+    "sky": "#1a1417",
+    "fog": "#1d1619",
+    "fogNear": 20,
+    "fogFar": 42,
+    "ambient": "#ffd2a8",
     "ambientIntensity": 0.55,
     "sun": "#ffe0bd",
     "sunIntensity": 0.85,
-    "ground": "#5a3d2b",
-    "wall": "#6b3f3a",
-    "accent": "#d9772b"
+    "ground": "#5a4232",
+    "wall": "#5c3d3b",
+    "accent": "#d9823b"
   },
   "seats": [
-    {
-      "id": "a1-n",
-      "pozisyon": {
-        "x": -4.35,
-        "y": 0.23,
-        "z": -0.75
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "a2-n",
-      "pozisyon": {
-        "x": -3.5,
-        "y": 0.23,
-        "z": -0.75
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "a3-n",
-      "pozisyon": {
-        "x": -2.65,
-        "y": 0.23,
-        "z": -0.75
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "a1-s",
-      "pozisyon": {
-        "x": -4.35,
-        "y": 0.23,
-        "z": 0.75
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "a2-s",
-      "pozisyon": {
-        "x": -3.5,
-        "y": 0.23,
-        "z": 0.75
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "a3-s",
-      "pozisyon": {
-        "x": -2.65,
-        "y": 0.23,
-        "z": 0.75
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "b1-n",
-      "pozisyon": {
-        "x": 2.65,
-        "y": 0.23,
-        "z": -0.75
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "b2-n",
-      "pozisyon": {
-        "x": 3.5,
-        "y": 0.23,
-        "z": -0.75
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "b3-n",
-      "pozisyon": {
-        "x": 4.35,
-        "y": 0.23,
-        "z": -0.75
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "b1-s",
-      "pozisyon": {
-        "x": 2.65,
-        "y": 0.23,
-        "z": 0.75
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "b2-s",
-      "pozisyon": {
-        "x": 3.5,
-        "y": 0.23,
-        "z": 0.75
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    },
-    {
-      "id": "b3-s",
-      "pozisyon": {
-        "x": 4.35,
-        "y": 0.23,
-        "z": 0.75
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairDesk"
-    }
+    { "id": "a1-n", "pozisyon": { "x": -4.35, "y": 0.23, "z": -0.74 }, "yön": 0, "tür": "sandalye", "model": "proc:modernChair", "tint": "#6e4c36" },
+    { "id": "a2-n", "pozisyon": { "x": -3.5, "y": 0.23, "z": -0.74 }, "yön": 0, "tür": "sandalye", "model": "proc:modernChair", "tint": "#6e4c36" },
+    { "id": "a3-n", "pozisyon": { "x": -2.65, "y": 0.23, "z": -0.74 }, "yön": 0, "tür": "sandalye", "model": "proc:modernChair", "tint": "#6e4c36" },
+    { "id": "a1-s", "pozisyon": { "x": -4.35, "y": 0.23, "z": 0.74 }, "yön": 180, "tür": "sandalye", "model": "proc:modernChair", "tint": "#6e4c36" },
+    { "id": "a2-s", "pozisyon": { "x": -3.5, "y": 0.23, "z": 0.74 }, "yön": 180, "tür": "sandalye", "model": "proc:modernChair", "tint": "#6e4c36" },
+    { "id": "a3-s", "pozisyon": { "x": -2.65, "y": 0.23, "z": 0.74 }, "yön": 180, "tür": "sandalye", "model": "proc:modernChair", "tint": "#6e4c36" },
+    { "id": "b1-n", "pozisyon": { "x": 2.65, "y": 0.23, "z": -0.74 }, "yön": 0, "tür": "sandalye", "model": "proc:modernChair", "tint": "#385249" },
+    { "id": "b2-n", "pozisyon": { "x": 3.5, "y": 0.23, "z": -0.74 }, "yön": 0, "tür": "sandalye", "model": "proc:modernChair", "tint": "#385249" },
+    { "id": "b3-n", "pozisyon": { "x": 4.35, "y": 0.23, "z": -0.74 }, "yön": 0, "tür": "sandalye", "model": "proc:modernChair", "tint": "#385249" },
+    { "id": "b1-s", "pozisyon": { "x": 2.65, "y": 0.23, "z": 0.74 }, "yön": 180, "tür": "sandalye", "model": "proc:modernChair", "tint": "#385249" },
+    { "id": "b2-s", "pozisyon": { "x": 3.5, "y": 0.23, "z": 0.74 }, "yön": 180, "tür": "sandalye", "model": "proc:modernChair", "tint": "#385249" },
+    { "id": "b3-s", "pozisyon": { "x": 4.35, "y": 0.23, "z": 0.74 }, "yön": 180, "tür": "sandalye", "model": "proc:modernChair", "tint": "#385249" }
   ],
   "decor": [
-    {
-      "model": "shelfLarge",
-      "x": -6.0,
-      "z": -4.875,
-      "yaw": 0,
-      "scale": 0.24,
-      "box": {
-        "w": 0.8,
-        "d": 0.25
-      }
-    },
-    {
-      "model": "shelfLarge",
-      "x": -5.1,
-      "z": -4.875,
-      "yaw": 0,
-      "scale": 0.24,
-      "box": {
-        "w": 0.8,
-        "d": 0.25
-      }
-    },
-    {
-      "model": "shelfLarge",
-      "x": -4.2,
-      "z": -4.875,
-      "yaw": 0,
-      "scale": 0.24,
-      "box": {
-        "w": 0.8,
-        "d": 0.25
-      }
-    },
-    {
-      "model": "shelfLarge",
-      "x": 3.9,
-      "z": -4.875,
-      "yaw": 0,
-      "scale": 0.24,
-      "box": {
-        "w": 0.8,
-        "d": 0.25
-      }
-    },
-    {
-      "model": "shelfLarge",
-      "x": 4.8,
-      "z": -4.875,
-      "yaw": 0,
-      "scale": 0.24,
-      "box": {
-        "w": 0.8,
-        "d": 0.25
-      }
-    },
-    {
-      "model": "shelfLarge",
-      "x": 5.7,
-      "z": -4.875,
-      "yaw": 0,
-      "scale": 0.24,
-      "box": {
-        "w": 0.8,
-        "d": 0.25
-      }
-    },
-    {
-      "model": "pottedPlant",
-      "x": -6.5,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.21,
-        "d": 0.24
-      }
-    },
-    {
-      "model": "pottedPlant",
-      "x": 6.5,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.21,
-        "d": 0.24
-      }
-    },
-    {
-      "model": "pottedPlant",
-      "x": -6.5,
-      "z": 4.4,
-      "yaw": 0,
-      "box": {
-        "w": 0.21,
-        "d": 0.24
-      }
-    },
-    {
-      "model": "pottedPlant",
-      "x": 6.5,
-      "z": 4.4,
-      "yaw": 0,
-      "box": {
-        "w": 0.21,
-        "d": 0.24
-      }
-    },
-    {
-      "model": "proc:desk",
-      "x": -3.5,
-      "z": 0.0,
-      "yaw": 0,
-      "box": {
-        "w": 2.6,
-        "d": 0.9
-      }
-    },
-    {
-      "model": "proc:desk",
-      "x": 3.5,
-      "z": 0.0,
-      "yaw": 0,
-      "box": {
-        "w": 2.6,
-        "d": 0.9
-      }
-    }
+    { "model": "proc:loungeTable", "x": -3.5, "z": 0.0, "yaw": 0, "box": { "w": 2.7, "d": 1.0 } },
+    { "model": "proc:loungeTable", "x": 3.5, "z": 0.0, "yaw": 0, "box": { "w": 2.7, "d": 1.0 } },
+    { "model": "proc:modernBookshelf", "x": 3.6, "z": -4.76, "yaw": 0, "box": { "w": 1.15, "d": 0.34 } },
+    { "model": "proc:modernBookshelf", "x": 4.8, "z": -4.76, "yaw": 0, "box": { "w": 1.15, "d": 0.34 } },
+    { "model": "proc:modernBookshelf", "x": 6.0, "z": -4.76, "yaw": 0, "box": { "w": 1.15, "d": 0.34 } },
+    { "model": "proc:modernSofa", "x": -4.5, "z": 4.35, "yaw": 180, "box": { "w": 1.45, "d": 0.62 } },
+    { "model": "proc:modernCoffeeTable", "x": -2.9, "z": 4.25, "yaw": 0, "box": { "w": 0.55, "d": 0.55 } },
+    { "model": "proc:modernArmchair", "x": 4.2, "z": 4.3, "yaw": 200, "box": { "w": 0.6, "d": 0.58 } },
+    { "model": "proc:modernPlant", "x": -6.35, "z": -4.2, "yaw": 0, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernPlant", "x": 6.35, "z": -3.6, "yaw": 90, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernPlant", "x": -6.35, "z": 4.35, "yaw": 45, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernPlant", "x": 6.35, "z": 4.35, "yaw": 180, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernFloorLamp", "x": -6.15, "z": 3.55, "yaw": 0, "box": { "w": 0.24, "d": 0.24 } },
+    { "model": "proc:modernFloorLamp", "x": 5.95, "z": 3.55, "yaw": 0, "box": { "w": 0.24, "d": 0.24 } }
   ],
-  "obstacles": []
+  "obstacles": [
+    { "x": 0.0, "z": -4.6, "w": 2.6, "d": 0.72 },
+    { "x": -4.6, "z": -4.35, "w": 1.88, "d": 0.64 }
+  ]
 }

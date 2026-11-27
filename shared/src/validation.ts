@@ -36,6 +36,14 @@ export function sanitizeChatText(raw: unknown): ValidationResult {
   return { ok: true, value };
 }
 
+export function sanitizeGoalText(raw: unknown): ValidationResult {
+  if (typeof raw !== 'string' || raw.length > 200) return { ok: false };
+  const value = stripControlAndMarkup(raw);
+  const length = [...value].length;
+  if (length < 1 || length > LIMITS.goalMaxLength) return { ok: false };
+  return { ok: true, value };
+}
+
 export function isSpam(text: string): boolean {
   return /(.)\1{11,}/u.test(text);
 }

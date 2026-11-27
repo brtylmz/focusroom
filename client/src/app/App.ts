@@ -3,20 +3,34 @@ import {
   ENVIRONMENTS,
   sanitizeNickname,
   tr,
+  type CharacterAppearance,
   type CharacterId,
   type EnvironmentId,
   type EnvironmentSummary,
 } from '@focusroom/shared';
+import {
+  ACCESSORY_OPTIONS,
+  HAIR_COLOR_PALETTE,
+  HAIR_STYLE_OPTIONS,
+  OUTFIT_OPTIONS,
+  PANTS_COLOR_PALETTE,
+  SHOE_COLOR_PALETTE,
+  SKIN_PALETTE,
+  TOP_COLOR_PALETTE,
+  defaultAppearance,
+  randomAppearance,
+} from '../entities/characterRig.js';
 import { fetchEnvironments } from '../network/api.js';
 import { CharacterPreview } from '../ui/characterPreview.js';
 import { el } from '../ui/dom.js';
 import { openSettingsPanel } from '../ui/settingsPanel.js';
 import { openStatsPanel } from '../ui/statsPanel.js';
+import { ensureRoomThumbnails, roomThumbnailFor } from '../ui/roomThumbnails.js';
 import { showToast } from '../ui/toast.js';
-import { ensureThumbnails, thumbnailFor } from '../ui/thumbnails.js';
 import { RoomScreen } from './RoomScreen.js';
 import { browserStatsStore, type StatsStore } from './stats.js';
 import {
+  clearProfile,
   loadMutes,
   loadProfile,
   loadSettings,
@@ -33,7 +47,7 @@ interface Screen {
   dispose(): void;
 }
 
-/** Top-level router: login, lobby, and room. Only one screen is mounted at a time. */
+/** Top-level router: login/character creator, lobby, and room. Only one screen is mounted at a time. */
 export class App {
   private settings: Settings = loadSettings();
   private profile: Profile | null = loadProfile();
@@ -58,39 +72,115 @@ export class App {
   }
 
   private showLogin(): void {
-    let selected: CharacterId = this.profile?.characterId ?? CHARACTERS[0]?.id ?? 'character-a';
+    const selectedId: CharacterId = this.profile?.characterId ?? CHARACTERS[0]?.id ?? 'character-a';
+    let appearance: CharacterAppearance = this.profile?.appearance ? { ...this.profile.appearance } : defaultAppearance();
     let preview: CharacterPreview | null = null;
 
     const nickname = el('input', {
-      attrs: { maxlength: '16', autocomplete: 'off', value: this.profile?.nickname ?? '' },
+      attrs: { maxlength: '16', autocomplete: 'off', placeholder: 'Takma adın...', value: this.profile?.nickname ?? '' },
     });
     const errorText = el('p', { class: 'error-text', attrs: { role: 'alert' } });
     errorText.hidden = true;
-    const caption = el('div', { class: 'preview-caption' });
     const canvas = el('canvas', { class: 'preview-canvas', attrs: { 'aria-label': tr.login.character } });
 
-    const cards = CHARACTERS.map((character) => {
-      const thumb = el('span', { class: 'thumb' });
-      const swatch = el('span', { class: 'swatch' });
-      swatch.style.background = character.accent;
-      const card = el(
-        'button',
-        {
-          class: 'card',
+    const syncControls: (() => void)[] = [];
+
+    const refreshPreview = (): void => {
+      for (const fn of syncControls) fn();
+      if (preview) preview.show(selectedId, appearance).catch(() => showToast(tr.errors['server-error'], 'error'));
+    };
+
+    const randomize = (btn?: HTMLElement): void => {
+      appearance = randomAppearance();
+      if (btn) {
+        btn.classList.remove('dice-spin');
+        void btn.offsetWidth;
+        btn.classList.add('dice-spin');
+      }
+      refreshPreview();
+    };
+
+    const makeSwatchRow = (
+      title: string,
+      colors: readonly string[],
+      get: () => string,
+      set: (value: string) => void,
+    ): HTMLElement => {
+      const buttons = colors.map((color) => {
+        const btn = el('button', {
+          class: 'swatch-btn',
+          attrs: { type: 'button', 'aria-label': `${title}: ${color}`, 'aria-pressed': 'false' },
+          on: {
+            click: () => {
+              set(color);
+              refreshPreview();
+            },
+          },
+        });
+        btn.style.background = color;
+        return { color, btn };
+      });
+      syncControls.push(() => {
+        const cur = get();
+        for (const b of buttons) b.btn.setAttribute('aria-pressed', String(b.color === cur));
+      });
+      return el('div', { class: 'customizer-group' }, [
+        el('span', { class: 'customizer-label', text: title }),
+        el(
+          'div',
+          { class: 'swatch-row' },
+          buttons.map((b) => b.btn),
+        ),
+      ]);
+    };
+
+    const makeChipRow = <T extends string>(
+      title: string,
+      options: readonly { id: T; label: string }[],
+      get: () => T,
+      set: (value: T) => void,
+    ): HTMLElement => {
+      const buttons = options.map((opt) => {
+        const btn = el('button', {
+          class: 'chip-btn',
+          text: opt.label,
           attrs: { type: 'button', 'aria-pressed': 'false' },
-          on: { click: () => choose(character.id) },
-        },
-        [thumb, el('span', { class: 'card-title' }, [swatch, character.label])],
-      );
-      return { id: character.id, label: character.label, card, thumb };
+          on: {
+            click: () => {
+              set(opt.id);
+              refreshPreview();
+            },
+          },
+        });
+        return { id: opt.id, btn };
+      });
+      syncControls.push(() => {
+        const cur = get();
+        for (const b of buttons) b.btn.setAttribute('aria-pressed', String(b.id === cur));
+      });
+      return el('div', { class: 'customizer-group' }, [
+        el('span', { class: 'customizer-label', text: title }),
+        el(
+          'div',
+          { class: 'chip-row' },
+          buttons.map((b) => b.btn),
+        ),
+      ]);
+    };
+
+    const diceBtn = el('button', {
+      class: 'dice-btn',
+      text: '🎲 Rastgele',
+      attrs: { type: 'button', title: 'Rastgele karakter oluştur' },
+      on: { click: (e) => randomize(e.currentTarget as HTMLElement) },
     });
 
-    const choose = (id: CharacterId): void => {
-      selected = id;
-      for (const item of cards) item.card.setAttribute('aria-pressed', String(item.id === id));
-      caption.textContent = cards.find((item) => item.id === id)?.label ?? '';
-      if (preview) preview.show(id).catch(() => showToast(tr.errors['server-error'], 'error'));
-    };
+    const previewDice = el('button', {
+      class: 'preview-dice-btn',
+      text: '🎲',
+      attrs: { type: 'button', title: 'Rastgele karakter oluştur', 'aria-label': 'Rastgele karakter oluştur' },
+      on: { click: (e) => randomize(e.currentTarget as HTMLElement) },
+    });
 
     const submit = (): void => {
       const result = sanitizeNickname(nickname.value);
@@ -99,7 +189,7 @@ export class App {
         errorText.hidden = false;
         return;
       }
-      const next: Profile = { nickname: result.value, characterId: selected };
+      const next: Profile = { nickname: result.value, characterId: selectedId, appearance };
       this.profile = next;
       saveProfile(next);
       this.showLobby();
@@ -125,38 +215,67 @@ export class App {
       ],
     );
 
-    const previewBlock = el('div', { class: 'preview-wrap panel' }, [canvas, caption]);
-    const picker = el('section', { class: 'panel' }, [
-      el('h2', { text: tr.login.character }),
-      el(
-        'div',
-        { class: 'character-grid' },
-        cards.map((item) => item.card),
-      ),
+    const previewBlock = el('div', { class: 'preview-wrap panel' }, [
+      canvas,
+      previewDice,
+      el('div', { class: 'preview-hint', text: 'Döndürmek için sürükle' }),
     ]);
+
+    const customizer = el('section', { class: 'panel customizer-panel' }, [
+      el('div', { class: 'customizer-head' }, [
+        el('div', {}, [
+          el('h2', { text: 'Karakterini Oluştur' }),
+          el('p', { class: 'hint', text: 'Saç, kıyafet ve aksesuarlarını seç ya da zarla rastgele üret.' }),
+        ]),
+        diceBtn,
+      ]),
+      el('div', { class: 'customizer-sections' }, [
+        makeSwatchRow('Ten Rengi', SKIN_PALETTE, () => appearance.skin, (v) => (appearance.skin = v)),
+        makeChipRow('Saç Stili', HAIR_STYLE_OPTIONS, () => appearance.hairStyle, (v) => (appearance.hairStyle = v)),
+        makeSwatchRow('Saç Rengi', HAIR_COLOR_PALETTE, () => appearance.hair, (v) => (appearance.hair = v)),
+        makeChipRow('Üst Kıyafet', OUTFIT_OPTIONS, () => appearance.outfit, (v) => (appearance.outfit = v)),
+        makeSwatchRow('Kıyafet Rengi', TOP_COLOR_PALETTE, () => appearance.top, (v) => {
+          appearance.top = v;
+          appearance.topAccent = v === '#e6dfd3' ? '#2b323d' : '#f2ece1';
+        }),
+        makeSwatchRow('Pantolon Rengi', PANTS_COLOR_PALETTE, () => appearance.pants, (v) => (appearance.pants = v)),
+        makeSwatchRow('Ayakkabı Rengi', SHOE_COLOR_PALETTE, () => appearance.shoes, (v) => (appearance.shoes = v)),
+        makeChipRow('Aksesuar', ACCESSORY_OPTIONS, () => appearance.accessory, (v) => (appearance.accessory = v)),
+      ]),
+    ]);
+
+    // Drag-to-rotate the live 3D character preview
+    let dragging = false;
+    let lastX = 0;
+    const onDown = (e: PointerEvent) => {
+      dragging = true;
+      lastX = e.clientX;
+      canvas.setPointerCapture(e.pointerId);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (!dragging || !preview) return;
+      const dx = e.clientX - lastX;
+      lastX = e.clientX;
+      preview.rotate(dx * 0.012);
+    };
+    const onUp = () => {
+      dragging = false;
+    };
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointermove', onMove);
+    canvas.addEventListener('pointerup', onUp);
+    canvas.addEventListener('pointercancel', onUp);
 
     this.show({
       element: el('div', { class: 'screen' }, [
         el('div', { class: 'screen-head' }, [el('h1', { text: tr.app.title })]),
-        el('div', { class: 'login' }, [el('div', { class: 'login-form' }, [previewBlock, form]), picker]),
+        el('div', { class: 'login' }, [el('div', { class: 'login-form' }, [previewBlock, form]), customizer]),
       ]),
       dispose: () => preview?.dispose(),
     });
 
     preview = new CharacterPreview(canvas);
-    choose(selected);
-
-    const paint = (): void => {
-      for (const item of cards) {
-        const url = thumbnailFor(item.id);
-        if (!url) continue;
-        item.thumb.style.backgroundImage = `url("${url}")`;
-        item.thumb.style.backgroundSize = 'contain';
-        item.thumb.style.backgroundRepeat = 'no-repeat';
-        item.thumb.style.backgroundPosition = 'center';
-      }
-    };
-    ensureThumbnails().then(paint).catch(() => undefined);
+    refreshPreview();
   }
 
   private showLobby(): void {
@@ -168,11 +287,24 @@ export class App {
 
     const status = el('p', { class: 'hint', attrs: { role: 'status' } });
     const grid = el('div', { class: 'lobby-grid' });
+    const artImages = new Map<EnvironmentId, HTMLImageElement>();
+
+    const applyThumb = (id: EnvironmentId, url: string): void => {
+      const img = artImages.get(id);
+      if (!img) return;
+      img.src = url;
+      img.classList.add('loaded');
+    };
 
     const load = (): void => {
       fetchEnvironments()
         .then((list) => {
-          grid.replaceChildren(...list.map((summary) => this.environmentCard(summary)));
+          artImages.clear();
+          grid.replaceChildren(...list.map((summary) => this.environmentCard(summary, artImages)));
+          for (const summary of list) {
+            const url = roomThumbnailFor(summary.id);
+            if (url) applyThumb(summary.id, url);
+          }
           status.textContent = '';
         })
         .catch(() => {
@@ -180,7 +312,14 @@ export class App {
         });
     };
     load();
+    void ensureRoomThumbnails((id, url) => applyThumb(id, url));
     const timer = window.setInterval(load, LOBBY_POLL_MS);
+
+    const logout = (): void => {
+      clearProfile();
+      this.profile = null;
+      this.showLogin();
+    };
 
     this.show({
       element: el('div', { class: 'screen' }, [
@@ -189,7 +328,8 @@ export class App {
           el('div', { class: 'row-buttons' }, [
             el('button', { text: tr.room.stats, on: { click: () => openStatsPanel(this.stats) } }),
             el('button', { text: tr.room.settings, on: { click: () => this.openSettings() } }),
-            el('button', { text: tr.app.logout, on: { click: () => this.showLogin() } }),
+            el('button', { text: 'Karakteri Düzenle', on: { click: () => this.showLogin() } }),
+            el('button', { class: 'danger', text: tr.app.logout, on: { click: logout } }),
           ]),
         ]),
         el('h2', { text: tr.lobby.heading }),
@@ -200,9 +340,22 @@ export class App {
     });
   }
 
-  private environmentCard(summary: EnvironmentSummary): HTMLElement {
+  private environmentCard(
+    summary: EnvironmentSummary,
+    artImages: Map<EnvironmentId, HTMLImageElement>,
+  ): HTMLElement {
     const theme = ENVIRONMENTS.find((env) => env.id === summary.id)?.theme;
-    const art = el('div', { class: 'env-art' });
+    const img = el('img', {
+      class: 'env-art-img',
+      attrs: { alt: summary.name, decoding: 'async' },
+    });
+    const cached = roomThumbnailFor(summary.id);
+    if (cached) {
+      img.src = cached;
+      img.classList.add('loaded');
+    }
+    artImages.set(summary.id, img);
+    const art = el('div', { class: 'env-art' }, [img]);
     if (theme) art.style.background = `linear-gradient(180deg, ${theme.sky}, ${theme.ground})`;
 
     const fill = el('span');

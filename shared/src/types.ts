@@ -17,6 +17,22 @@ export type CharacterId =
   | 'character-p'
   | 'character-q'
   | 'character-r';
+
+export type HairStyle = 'parted' | 'bob' | 'bun' | 'ponytail' | 'crop' | 'curly' | 'wavy' | 'beanie';
+export type OutfitStyle = 'sweater' | 'hoodie' | 'cardigan' | 'turtleneck';
+export type Accessory = 'none' | 'glasses' | 'headphones' | 'scarf';
+
+export interface CharacterAppearance {
+  skin: string;
+  hair: string;
+  hairStyle: HairStyle;
+  top: string;
+  topAccent: string;
+  pants: string;
+  shoes: string;
+  outfit: OutfitStyle;
+  accessory: Accessory;
+}
 export type EnvironmentId = 'library' | 'cafe' | 'park' | 'office' | 'lounge';
 export type StudyMode = 'focus' | 'break' | 'idle';
 export type ActivityStatus = 'focus' | 'break' | 'idle' | 'standing';
@@ -123,6 +139,8 @@ export interface PlayerPublic {
   id: string;
   nickname: string;
   characterId: CharacterId;
+  appearance?: CharacterAppearance;
+  activeGoal?: string | null;
   position: Vec3;
   /** Radians. */
   yaw: number;
@@ -148,6 +166,7 @@ export interface StudyRow {
   nickname: string;
   characterId: CharacterId;
   status: ActivityStatus;
+  activeGoal: string | null;
   connected: boolean;
   visitMinutes: number;
   todayMinutes: number;

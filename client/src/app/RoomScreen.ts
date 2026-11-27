@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { io, type Socket } from 'socket.io-client';
 import {
   PomodoroTimer,
@@ -44,6 +45,8 @@ import { LocalController } from '../systems/localController.js';
 import { BoardPanel } from '../ui/boardPanel.js';
 import { ChatPanel } from '../ui/chatPanel.js';
 import { el } from '../ui/dom.js';
+import { GoalsPanel } from '../ui/goalsPanel.js';
+import { icon, type IconName } from '../ui/icons.js';
 import { OrderPanel } from '../ui/orderPanel.js';
 import { PomodoroPanel } from '../ui/pomodoroPanel.js';
 import { showToast } from '../ui/toast.js';
@@ -52,6 +55,14 @@ import { getSessionId, saveMutes, type Profile, type Settings } from './storage.
 import type { StatsStore } from './stats.js';
 
 type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+type DrawerTab = 'timer' | 'goals' | 'order' | 'chat';
+
+const TAB_TITLES: Record<DrawerTab, string> = {
+  timer: tr.pomodoro.heading,
+  goals: tr.goals.heading,
+  order: tr.order.heading,
+  chat: tr.chat.heading,
+};
 
 const MODE_HEARTBEAT_MS = 10_000;
 const FOCUS_FLUSH_MS = 15_000;
@@ -93,6 +104,7 @@ export class RoomScreen {
   private readonly touchDevice: boolean;
   private readonly canvas: HTMLCanvasElement;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly envMap: THREE.Texture;
   private readonly cssRenderer: CSS2DRenderer;
   private readonly rig = new CameraRig(1);
   private readonly keyboard: Keyboard;
@@ -100,6 +112,7 @@ export class RoomScreen {
   private readonly pomodoroPanel: PomodoroPanel;
   private readonly chat: ChatPanel;
   private readonly board: BoardPanel;
+  private readonly goalsPanel: GoalsPanel;
   private readonly orderPanel: OrderPanel;
   private readonly raycaster = new THREE.Raycaster();
   private readonly pointer = new THREE.Vector2();
@@ -135,7 +148,16 @@ export class RoomScreen {
   private desk: DeskProps | null = null;
   private waiter: Waiter | null = null;
   private readonly orders = new Map<string, OrderPublic>();
-  private readonly viewButton: HTMLElement;
+  private readonly viewButton: HTMLButtonElement;
+  private readonly viewLabel: HTMLElement;
+  private readonly drawerBody: HTMLElement;
+  private readonly drawerTitle: HTMLElement;
+  private readonly tabButtons: Record<DrawerTab, HTMLButtonElement>;
+  private readonly timerTabLabel: HTMLElement;
+  private readonly goalsDot: HTMLElement;
+  private readonly orderBadge: HTMLElement;
+  private readonly chatBadge: HTMLElement;
+  private activeTab: DrawerTab | null = null;
   private detachKeys: (() => void) | null = null;
   private resizeObserver: ResizeObserver | null = null;
 
@@ -153,6 +175,15 @@ export class RoomScreen {
       powerPreference: 'high-performance',
     });
     this.renderer.shadowMap.enabled = quality !== 'low';
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const roomEnv = new RoomEnvironment();
+    this.envMap = pmrem.fromScene(roomEnv, 0.04).texture;
+    roomEnv.dispose();
+    pmrem.dispose();
 
     this.cssRenderer = new CSS2DRenderer();
     this.cssRenderer.domElement.classList.add('css-layer');
@@ -166,8 +197,33 @@ export class RoomScreen {
     this.banner.hidden = true;
     this.prompt = el('div', { class: 'prompt', attrs: { role: 'note' } });
 
-    const dockRight = el('div', { class: 'panel-dock dock-right' });
-    this.chat = new ChatPanel(dockRight, this.selfId, deps.mutes, {
+    const drawerContent = el('div', { class: 'studio-content' });
+    this.drawerTitle = el('h2', { text: '' });
+    this.drawerBody = el('div', { class: 'panel studio-body' }, [
+      el('div', { class: 'studio-head' }, [
+        this.drawerTitle,
+        el(
+          'button',
+          {
+            class: 'studio-close',
+            attrs: { type: 'button', 'aria-label': tr.app.close },
+            on: { click: () => this.setTab(null) },
+          },
+          [icon('close', 14)],
+        ),
+      ]),
+      drawerContent,
+    ]);
+    this.drawerBody.hidden = true;
+
+    this.timerTabLabel = el('span', { class: 'tab-label', text: 'Sayaç' });
+    this.goalsDot = el('span', { class: 'tab-dot' });
+    this.orderBadge = el('span', { class: 'tab-badge' });
+    this.orderBadge.hidden = true;
+    this.chatBadge = el('span', { class: 'tab-badge' });
+    this.chatBadge.hidden = true;
+
+    this.chat = new ChatPanel(drawerContent, this.selfId, deps.mutes, {
       send: (text) => this.sendChat(text),
       report: (messageId) => this.reportMessage(messageId),
       mutesChanged: () => {
@@ -175,52 +231,138 @@ export class RoomScreen {
         this.board.refreshMutes();
       },
       onError: (text) => showToast(text, 'error'),
+      onUnreadChange: (unread) => {
+        this.chatBadge.textContent = unread > 9 ? '9+' : String(unread);
+        this.chatBadge.hidden = unread <= 0;
+      },
     });
 
     this.timer = new PomodoroTimer({ ...deps.settings.pomodoro });
     this.pomodoroPanel = new PomodoroPanel(this.timer, {
       onChange: () => this.reportMode(),
       onEvent: (event) => this.onPomodoroEvent(event),
+      onTick: (clock, running) => {
+        this.timerTabLabel.textContent = running ? clock : 'Sayaç';
+      },
     });
     this.pomodoroPanel.setCycles(deps.settings.pomodoro.cyclesBeforeLongBreak);
+    this.pomodoroPanel.element.hidden = true;
+    drawerContent.append(this.pomodoroPanel.element);
 
     this.board = new BoardPanel(this.selfId, deps.mutes, () => {
       saveMutes(deps.mutes);
       this.chat.refreshMutes();
-    }, () => undefined);
-    this.keyboard = new Keyboard(() => this.chat.isTyping());
+    });
+    this.board.element.hidden = false;
+    const leftBoardDock = el('div', { class: 'panel left-board-dock' }, [
+      el('div', { class: 'studio-head' }, [el('h2', { text: tr.board.heading })]),
+      this.board.element,
+    ]);
 
-    this.orderPanel = new OrderPanel(dockRight, {
+    this.goalsPanel = new GoalsPanel(drawerContent, {
+      onActiveGoalChange: (goal) => {
+        this.goalsDot.hidden = goal === null;
+        this.sendGoal(goal);
+      },
+      onComplete: (text) => {
+        showToast(tr.goals.completed(text), 'success');
+        if (this.deps.settings.chatSound) playChime('message');
+      },
+      onError: (text) => showToast(text, 'error'),
+    });
+    this.goalsDot.hidden = this.goalsPanel.activeGoal() === null;
+
+    this.orderPanel = new OrderPanel(drawerContent, {
       submit: (itemId) => this.submitOrder(itemId),
-      openChanged: (open) => {
-        if (open && this.isPointerLocked()) document.exitPointerLock();
+      onCountChange: (count) => {
+        this.orderBadge.textContent = String(count);
+        this.orderBadge.hidden = count <= 0;
       },
     });
 
-    const hudButton = (text: string, onClick: () => void): HTMLElement =>
-      el('button', { class: 'ghost small', text, on: { click: onClick } });
+    this.keyboard = new Keyboard(() => this.chat.isTyping() || this.goalsPanel.isTyping());
 
-    this.viewButton = hudButton(tr.room.firstPerson, () => this.toggleView());
-    const topLeft = el('div', { class: 'hud hud-top-left' }, [
-      el('div', { class: 'panel room-title' }, [el('strong', { text: this.env.name }), this.peopleLabel]),
-      el('div', { class: 'row-buttons' }, [
-        this.viewButton,
-        this.orderPanel.toggleButton,
-        hudButton(tr.room.settings, () => deps.openSettings()),
-        hudButton(tr.room.stats, () => deps.openStats()),
-        hudButton(tr.room.leave, () => deps.onLeave()),
+    const makeTab = (
+      tab: DrawerTab,
+      iconName: IconName,
+      labelNode: string | HTMLElement,
+      badge?: HTMLElement,
+    ): HTMLButtonElement => {
+      const label = typeof labelNode === 'string' ? el('span', { class: 'tab-label', text: labelNode }) : labelNode;
+      return el(
+        'button',
+        {
+          class: 'studio-tab',
+          attrs: { type: 'button', 'aria-pressed': 'false', title: TAB_TITLES[tab] },
+          on: { click: () => this.toggleTab(tab) },
+        },
+        [icon(iconName, 17), label, badge],
+      );
+    };
+
+    this.tabButtons = {
+      timer: makeTab('timer', 'clock', this.timerTabLabel),
+      goals: makeTab('goals', 'target', 'Hedef', this.goalsDot),
+      order: makeTab('order', 'coffee', 'Sipariş', this.orderBadge),
+      chat: makeTab('chat', 'chat', 'Sohbet', this.chatBadge),
+    };
+
+    const studioDock = el('div', { class: 'studio-dock' }, [
+      this.drawerBody,
+      el('nav', { class: 'studio-tabs', attrs: { 'aria-label': tr.room.menu } }, [
+        this.tabButtons.timer,
+        this.tabButtons.goals,
+        this.tabButtons.order,
+        this.tabButtons.chat,
       ]),
     ]);
-    const dockBoard = el('div', { class: 'panel-dock dock-board' }, [this.board.element]);
-    dockRight.append(this.pomodoroPanel.element);
+
+    this.viewLabel = el('span', { text: '1. Şahıs' });
+    this.viewButton = el(
+      'button',
+      {
+        class: 'hud-icon-pill',
+        attrs: { type: 'button', title: tr.room.firstPerson },
+        on: { click: () => this.toggleView() },
+      },
+      [icon('eye', 15), this.viewLabel],
+    );
+
+    const utilButton = (iconName: IconName, label: string, onClick: () => void, extra = ''): HTMLButtonElement =>
+      el(
+        'button',
+        {
+          class: `hud-pill-btn ${extra}`.trim(),
+          attrs: { type: 'button' },
+          on: { click: onClick },
+        },
+        [icon(iconName, 14), el('span', { text: label })],
+      );
+
+    const topBar = el('div', { class: 'hud hud-top-bar' }, [
+      el('div', { class: 'hud-left-cluster' }, [
+        el('div', { class: 'hud-room-pill' }, [
+          el('span', { class: 'live-dot' }),
+          el('strong', { text: this.env.name }),
+          el('span', { class: 'hud-sep' }),
+          this.peopleLabel,
+        ]),
+        this.viewButton,
+      ]),
+      el('div', { class: 'hud-utility-bar' }, [
+        utilButton('chart', 'İstatistik', () => deps.openStats()),
+        utilButton('sliders', tr.room.settings, () => deps.openSettings()),
+        utilButton('logout', 'Ayrıl', () => deps.onLeave(), 'hud-leave'),
+      ]),
+    ]);
     const bottom = el('div', { class: 'hud hud-bottom-center' }, [this.prompt]);
 
     this.element = el('div', { class: 'room' }, [
       this.canvas,
       this.cssRenderer.domElement,
-      topLeft,
-      dockBoard,
-      dockRight,
+      topBar,
+      leftBoardDock,
+      studioDock,
       bottom,
       this.banner,
       this.overlay,
@@ -249,14 +391,18 @@ export class RoomScreen {
         return;
       }
       this.built = built;
+      built.scene.environment = this.envMap;
+      built.scene.environmentIntensity = this.env.id === 'library' ? 0.35 : 0.45;
       this.rig.setEnclosure(this.env.bounds, enclosedHeight(this.env.id));
       this.templates = new Map(templates.map((t): [CharacterId, CharacterTemplate] => [t.id, t]));
+      const castShadows = this.deps.settings.quality !== 'low';
 
       this.desk = new DeskProps(this.env, built.root);
       built.scene.add(this.desk.group);
       const waiterTemplate = this.templates.get('character-r');
       if (waiterTemplate) {
-        this.waiter = new Waiter(waiterTemplate, this.env);
+        this.waiter = new Waiter(waiterTemplate, this.env, this.walkMap);
+        this.waiter.avatar.setShadows(castShadows);
         built.scene.add(this.waiter.avatar.anchor);
       }
 
@@ -264,7 +410,9 @@ export class RoomScreen {
       if (!template) throw new Error(`missing character template: ${this.deps.profile.characterId}`);
 
       this.controller = new LocalController(this.walkMap, this.env.spawn);
-      const avatar = new Avatar(template, this.deps.profile.nickname);
+      const avatar = new Avatar(template, this.deps.profile.nickname, this.deps.profile.appearance);
+      avatar.setShadows(castShadows);
+      avatar.setGoal(this.goalsPanel.activeGoal());
       built.scene.add(avatar.anchor);
       avatar.placeStanding(this.controller.x, this.controller.z, this.controller.yaw);
       avatar.setState('idle');
@@ -310,10 +458,12 @@ export class RoomScreen {
     this.desk = null;
     this.waiter?.dispose();
     this.waiter = null;
+    this.goalsPanel.dispose();
     this.orderPanel.dispose();
     this.orders.clear();
     this.built?.dispose();
     this.built = null;
+    this.envMap.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.cssRenderer.domElement.remove();
@@ -348,6 +498,7 @@ export class RoomScreen {
       this.remotes.get(move.playerId)?.pushMove(move, performance.now());
     });
     socket.on('oyuncu:konum-düzeltildi', (pos) => this.applySelfPosition(pos.position, pos.yaw));
+    socket.on('oyuncu:hedef', ({ playerId, goal }) => this.onGoalChange(playerId, goal));
     socket.on('koltuk:güncellendi', (change) => this.onSeatChange(change));
     socket.on('sohbet:mesaj', (message) => this.onChatMessage(message));
     socket.on('istatistik:güncelle', (board) => this.onBoard(board));
@@ -367,6 +518,8 @@ export class RoomScreen {
         sessionId: this.selfId,
         nickname: profile.nickname,
         characterId: profile.characterId,
+        ...(profile.appearance ? { appearance: profile.appearance } : {}),
+        activeGoal: this.goalsPanel.activeGoal(),
         ...(this.instanceId ? { instanceId: this.instanceId } : {}),
       },
       (res: JoinResult) => {
@@ -404,7 +557,7 @@ export class RoomScreen {
     this.chat.setHistory(snapshot.messages);
     this.board.update(snapshot.board);
     this.syncOrders(snapshot.orders);
-    this.peopleLabel.textContent = tr.room.peopleCount(snapshot.players.length, this.env.capacity);
+    this.updatePeopleCount(snapshot.players.length);
   }
 
   private upsertRemote(player: PlayerPublic, now: number): void {
@@ -413,10 +566,12 @@ export class RoomScreen {
     if (!remote) {
       const template = this.templates.get(player.characterId);
       if (!template) return;
-      const avatar = new Avatar(template, player.nickname);
+      const avatar = new Avatar(template, player.nickname, player.appearance);
+      avatar.setShadows(this.deps.settings.quality !== 'low');
       this.built.scene.add(avatar.anchor);
       remote = new RemotePlayer(player.id, avatar);
       this.remotes.set(player.id, remote);
+      this.updatePeopleCount(this.remotes.size + 1);
     }
     remote.applyPlayer(player, now);
     remote.avatar.setPresence(player.seatId ? player.mode : 'standing');
@@ -428,6 +583,7 @@ export class RoomScreen {
     if (remote) {
       remote.avatar.dispose();
       this.remotes.delete(playerId);
+      this.updatePeopleCount(this.remotes.size + 1);
     }
     this.setSeatOf(playerId, null);
   }
@@ -435,6 +591,7 @@ export class RoomScreen {
   private syncSelf(player: PlayerPublic): void {
     this.setSeatOf(player.id, player.seatId);
     this.applySelfSeat(player.seatId, player.position, player.yaw);
+    this.localAvatar?.setGoal(player.activeGoal ?? this.goalsPanel.activeGoal());
   }
 
   private onSeatChange(change: SeatChange): void {
@@ -478,7 +635,6 @@ export class RoomScreen {
       this.enterSeatedView(seatId);
     } else {
       this.exitSeatedView();
-      this.orderPanel.setOpen(false);
     }
     this.refreshPresence();
     this.reportMode();
@@ -598,6 +754,22 @@ export class RoomScreen {
     });
   }
 
+  private sendGoal(goal: string | null): void {
+    this.localAvatar?.setGoal(goal);
+    if (!this.socket?.connected) return;
+    this.socket.emit('oyuncu:hedef-güncelle', { goal }, (res: ActionResult) => {
+      if (!res.ok) showToast(tr.errors[res.error], 'error');
+    });
+  }
+
+  private onGoalChange(playerId: string, goal: string | null): void {
+    if (playerId === this.selfId) {
+      this.localAvatar?.setGoal(goal);
+      return;
+    }
+    this.remotes.get(playerId)?.avatar.setGoal(goal);
+  }
+
   private frame = (now: number): void => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.frame);
@@ -618,9 +790,12 @@ export class RoomScreen {
 
     if (this.keyboard.wasPressed('KeyE')) this.toggleSeat();
     if (this.keyboard.wasPressed('KeyV')) this.toggleView();
-    if (this.keyboard.wasPressed('KeyM')) this.orderPanel.toggle();
-    if (this.keyboard.wasPressed('Tab')) this.chat.focusInput();
-    if (this.keyboard.wasPressed('Enter')) this.chat.focusInput();
+    if (this.keyboard.wasPressed('KeyM')) this.toggleTab('order');
+    if (this.keyboard.wasPressed('KeyG')) this.toggleTab('goals');
+    if (this.keyboard.wasPressed('Tab') || this.keyboard.wasPressed('Enter')) {
+      this.setTab('chat');
+      this.chat.focusInput();
+    }
 
     controller.update(dt, this.keyboard.axis(), this.rig.yaw);
     if (controller.seatId === null) {
@@ -639,6 +814,7 @@ export class RoomScreen {
     }
 
     avatar.update(dt);
+    this.desk?.update(dt);
     this.waiter?.update(dt);
     if (this.seatedView) {
       this.seatedFocus.set(avatar.position.x, avatar.position.y + 0.1, avatar.position.z);
@@ -744,7 +920,8 @@ export class RoomScreen {
     this.firstPerson = on;
     this.rig.setFirstPerson(on);
     if (this.localAvatar) this.localAvatar.anchor.visible = !on;
-    this.viewButton.textContent = on ? tr.room.thirdPerson : tr.room.firstPerson;
+    this.viewLabel.textContent = on ? '3. Şahıs' : '1. Şahıs';
+    this.viewButton.title = on ? tr.room.thirdPerson : tr.room.firstPerson;
   }
 
   private enterSeatedView(seatId: string): void {
@@ -761,6 +938,35 @@ export class RoomScreen {
     if (!this.seatedView) return;
     this.seatedView = false;
     this.setFirstPerson(this.viewBeforeSeat);
+    if (this.activeTab === 'order') this.setTab(null);
+  }
+
+  private toggleTab(tab: DrawerTab): void {
+    this.setTab(this.activeTab === tab ? null : tab);
+  }
+
+  private setTab(tab: DrawerTab | null): void {
+    this.activeTab = tab;
+    this.drawerBody.hidden = tab === null;
+    this.drawerTitle.textContent = tab ? TAB_TITLES[tab] : '';
+
+    this.pomodoroPanel.element.hidden = tab !== 'timer';
+    this.goalsPanel.element.hidden = tab !== 'goals';
+    this.orderPanel.element.hidden = tab !== 'order';
+    this.chat.element.hidden = tab !== 'chat';
+
+    for (const [key, btn] of Object.entries(this.tabButtons) as [DrawerTab, HTMLButtonElement][]) {
+      btn.setAttribute('aria-pressed', String(key === tab));
+    }
+    this.chat.setOpen(tab === 'chat');
+
+    if (tab !== null && this.isPointerLocked()) document.exitPointerLock();
+    if (tab === 'chat') this.chat.focusInput();
+    else if (tab === 'goals') this.goalsPanel.focusInput();
+  }
+
+  private updatePeopleCount(count: number): void {
+    this.peopleLabel.textContent = tr.room.peopleCount(count, this.env.capacity);
   }
 
   private nearestFreeSeat(radius: number): SeatDef | null {

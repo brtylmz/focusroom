@@ -1,386 +1,59 @@
 {
   "id": "cafe",
   "name": "Kafe",
-  "description": "Küçük masalar, bar tezgâhı ve pencere kenarı çalışma masaları.",
+  "description": "Güneş alan modern kahve dükkânı, terrazzo bistro masaları ve barista çalışma barı.",
   "capacity": 16,
-  "bounds": {
-    "minX": -7,
-    "maxX": 7,
-    "minZ": -5,
-    "maxZ": 5
-  },
-  "spawn": {
-    "x": 0,
-    "z": 4.0
-  },
-  "service": {
-    "kitchen": {
-      "x": -6.35,
-      "z": 0.0,
-      "yaw": 90
-    }
-  },
+  "bounds": { "minX": -7, "maxX": 7, "minZ": -5, "maxZ": 5 },
+  "spawn": { "x": 0, "z": 4.0 },
+  "service": { "kitchen": { "x": -6.35, "z": 0.0, "yaw": 90 } },
   "theme": {
-    "sky": "#f3e9dc",
-    "fog": "#f3e9dc",
-    "fogNear": 20,
-    "fogFar": 46,
-    "ambient": "#ffe9cc",
-    "ambientIntensity": 0.7,
-    "sun": "#fff0d9",
+    "sky": "#f2e7d6",
+    "fog": "#efe5d5",
+    "fogNear": 22,
+    "fogFar": 48,
+    "ambient": "#fff0d8",
+    "ambientIntensity": 0.65,
+    "sun": "#fff3dc",
     "sunIntensity": 0.95,
-    "ground": "#d9c4a0",
-    "wall": "#8fc1b5",
-    "accent": "#e76f51"
+    "ground": "#dfd5c4",
+    "wall": "#efe7da",
+    "accent": "#c86d4a"
   },
   "seats": [
-    {
-      "id": "bar-1",
-      "pozisyon": {
-        "x": -1.0,
-        "y": 0.36,
-        "z": -3.1
-      },
-      "yön": 180,
-      "tür": "bar taburesi",
-      "model": "stoolBar"
-    },
-    {
-      "id": "bar-2",
-      "pozisyon": {
-        "x": -0.5,
-        "y": 0.36,
-        "z": -3.1
-      },
-      "yön": 180,
-      "tür": "bar taburesi",
-      "model": "stoolBar"
-    },
-    {
-      "id": "bar-3",
-      "pozisyon": {
-        "x": 0.0,
-        "y": 0.36,
-        "z": -3.1
-      },
-      "yön": 180,
-      "tür": "bar taburesi",
-      "model": "stoolBar"
-    },
-    {
-      "id": "bar-4",
-      "pozisyon": {
-        "x": 0.5,
-        "y": 0.36,
-        "z": -3.1
-      },
-      "yön": 180,
-      "tür": "bar taburesi",
-      "model": "stoolBar"
-    },
-    {
-      "id": "bar-5",
-      "pozisyon": {
-        "x": 1.0,
-        "y": 0.36,
-        "z": -3.1
-      },
-      "yön": 180,
-      "tür": "bar taburesi",
-      "model": "stoolBar"
-    },
-    {
-      "id": "t1-w",
-      "pozisyon": {
-        "x": -4.66,
-        "y": 0.27,
-        "z": 0.0
-      },
-      "yön": 90,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t1-e",
-      "pozisyon": {
-        "x": -3.34,
-        "y": 0.27,
-        "z": 0.0
-      },
-      "yön": 270,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t2-w",
-      "pozisyon": {
-        "x": 0.34,
-        "y": 0.27,
-        "z": 0.0
-      },
-      "yön": 90,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t2-e",
-      "pozisyon": {
-        "x": 1.66,
-        "y": 0.27,
-        "z": 0.0
-      },
-      "yön": 270,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t3-n",
-      "pozisyon": {
-        "x": -1.5,
-        "y": 0.27,
-        "z": 2.405
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t3-s",
-      "pozisyon": {
-        "x": -1.5,
-        "y": 0.27,
-        "z": 3.595
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t4-n",
-      "pozisyon": {
-        "x": 3.5,
-        "y": 0.27,
-        "z": 2.405
-      },
-      "yön": 0,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t4-s",
-      "pozisyon": {
-        "x": 3.5,
-        "y": 0.27,
-        "z": 3.595
-      },
-      "yön": 180,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t5-w",
-      "pozisyon": {
-        "x": 4.34,
-        "y": 0.27,
-        "z": -1.0
-      },
-      "yön": 90,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t5-e",
-      "pozisyon": {
-        "x": 5.66,
-        "y": 0.27,
-        "z": -1.0
-      },
-      "yön": 270,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t6-w",
-      "pozisyon": {
-        "x": 4.34,
-        "y": 0.27,
-        "z": 1.0
-      },
-      "yön": 90,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    },
-    {
-      "id": "t6-e",
-      "pozisyon": {
-        "x": 5.66,
-        "y": 0.27,
-        "z": 1.0
-      },
-      "yön": 270,
-      "tür": "sandalye",
-      "model": "chairRounded",
-      "scale": 1.2
-    }
+    { "id": "bar-1", "pozisyon": { "x": -1.2, "y": 0.36, "z": -3.28 }, "yön": 180, "tür": "bar taburesi", "model": "proc:cafeBarStool" },
+    { "id": "bar-2", "pozisyon": { "x": -0.6, "y": 0.36, "z": -3.28 }, "yön": 180, "tür": "bar taburesi", "model": "proc:cafeBarStool" },
+    { "id": "bar-3", "pozisyon": { "x": 0.0, "y": 0.36, "z": -3.28 }, "yön": 180, "tür": "bar taburesi", "model": "proc:cafeBarStool" },
+    { "id": "bar-4", "pozisyon": { "x": 0.6, "y": 0.36, "z": -3.28 }, "yön": 180, "tür": "bar taburesi", "model": "proc:cafeBarStool" },
+    { "id": "bar-5", "pozisyon": { "x": 1.2, "y": 0.36, "z": -3.28 }, "yön": 180, "tür": "bar taburesi", "model": "proc:cafeBarStool" },
+    { "id": "t1-w", "pozisyon": { "x": -4.68, "y": 0.23, "z": 0.0 }, "yön": 90, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#6f8572" },
+    { "id": "t1-e", "pozisyon": { "x": -3.32, "y": 0.23, "z": 0.0 }, "yön": 270, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#6f8572" },
+    { "id": "t2-w", "pozisyon": { "x": 0.32, "y": 0.23, "z": 0.0 }, "yön": 90, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#b56a4c" },
+    { "id": "t2-e", "pozisyon": { "x": 1.68, "y": 0.23, "z": 0.0 }, "yön": 270, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#b56a4c" },
+    { "id": "t3-n", "pozisyon": { "x": -1.5, "y": 0.23, "z": 2.40 }, "yön": 0, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#6f8572" },
+    { "id": "t3-s", "pozisyon": { "x": -1.5, "y": 0.23, "z": 3.60 }, "yön": 180, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#6f8572" },
+    { "id": "t4-n", "pozisyon": { "x": 3.5, "y": 0.23, "z": 2.40 }, "yön": 0, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#b56a4c" },
+    { "id": "t4-s", "pozisyon": { "x": 3.5, "y": 0.23, "z": 3.60 }, "yön": 180, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#b56a4c" },
+    { "id": "t5-w", "pozisyon": { "x": 4.22, "y": 0.23, "z": -1.2 }, "yön": 90, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#6f8572" },
+    { "id": "t5-e", "pozisyon": { "x": 5.58, "y": 0.23, "z": -1.2 }, "yön": 270, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#6f8572" },
+    { "id": "t6-w", "pozisyon": { "x": 4.22, "y": 0.23, "z": 1.0 }, "yön": 90, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#b56a4c" },
+    { "id": "t6-e", "pozisyon": { "x": 5.58, "y": 0.23, "z": 1.0 }, "yön": 270, "tür": "sandalye", "model": "proc:cafeChair", "tint": "#b56a4c" }
   ],
   "decor": [
-    {
-      "model": "kitchenBar",
-      "x": -1.075,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.43,
-        "d": 0.21
-      }
-    },
-    {
-      "model": "kitchenBar",
-      "x": -0.645,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.43,
-        "d": 0.21
-      }
-    },
-    {
-      "model": "kitchenBar",
-      "x": -0.215,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.43,
-        "d": 0.21
-      }
-    },
-    {
-      "model": "kitchenBar",
-      "x": 0.215,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.43,
-        "d": 0.21
-      }
-    },
-    {
-      "model": "kitchenBar",
-      "x": 0.645,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.43,
-        "d": 0.21
-      }
-    },
-    {
-      "model": "kitchenBar",
-      "x": 1.075,
-      "z": -3.6,
-      "yaw": 0,
-      "box": {
-        "w": 0.43,
-        "d": 0.21
-      }
-    },
-    {
-      "model": "tableUltimate",
-      "x": -4.0,
-      "z": 0.0,
-      "yaw": 0,
-      "scale": 1.9e-06,
-      "box": {
-        "w": 1.0,
-        "d": 0.82
-      }
-    },
-    {
-      "model": "tableUltimate",
-      "x": 1.0,
-      "z": 0.0,
-      "yaw": 0,
-      "scale": 1.9e-06,
-      "box": {
-        "w": 1.0,
-        "d": 0.82
-      }
-    },
-    {
-      "model": "tableUltimate",
-      "x": -1.5,
-      "z": 3.0,
-      "yaw": 0,
-      "scale": 1.9e-06,
-      "box": {
-        "w": 1.0,
-        "d": 0.82
-      }
-    },
-    {
-      "model": "tableUltimate",
-      "x": 3.5,
-      "z": 3.0,
-      "yaw": 0,
-      "scale": 1.9e-06,
-      "box": {
-        "w": 1.0,
-        "d": 0.82
-      }
-    },
-    {
-      "model": "pottedPlant",
-      "x": 6.3,
-      "z": 4.2,
-      "yaw": 0,
-      "box": {
-        "w": 0.21,
-        "d": 0.24
-      }
-    },
-    {
-      "model": "pottedPlant",
-      "x": -6.4,
-      "z": -4.3,
-      "yaw": 0,
-      "box": {
-        "w": 0.21,
-        "d": 0.24
-      }
-    },
-    {
-      "model": "tableUltimate",
-      "x": 5.0,
-      "z": -1.0,
-      "yaw": 0,
-      "scale": 1.9e-06,
-      "box": {
-        "w": 1.0,
-        "d": 0.82
-      }
-    },
-    {
-      "model": "tableUltimate",
-      "x": 5.0,
-      "z": 1.0,
-      "yaw": 0,
-      "scale": 1.9e-06,
-      "box": {
-        "w": 1.0,
-        "d": 0.82
-      }
-    }
+    { "model": "proc:cafeBarCounter", "x": 0.0, "z": -3.85, "yaw": 0, "box": { "w": 3.4, "d": 0.48 } },
+    { "model": "proc:cafeTable", "x": -4.0, "z": 0.0, "yaw": 0, "box": { "w": 1.05, "d": 0.85 } },
+    { "model": "proc:cafeTable", "x": 1.0, "z": 0.0, "yaw": 0, "box": { "w": 1.05, "d": 0.85 } },
+    { "model": "proc:cafeTable", "x": -1.5, "z": 3.0, "yaw": 0, "box": { "w": 1.05, "d": 0.85 } },
+    { "model": "proc:cafeTable", "x": 3.5, "z": 3.0, "yaw": 0, "box": { "w": 1.05, "d": 0.85 } },
+    { "model": "proc:cafeTable", "x": 4.9, "z": -1.2, "yaw": 0, "box": { "w": 1.05, "d": 0.85 } },
+    { "model": "proc:cafeTable", "x": 4.9, "z": 1.0, "yaw": 0, "box": { "w": 1.05, "d": 0.85 } },
+    { "model": "proc:modernPlant", "x": 6.35, "z": 4.25, "yaw": 0, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernPlant", "x": -6.35, "z": -4.25, "yaw": 45, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernPlant", "x": 6.35, "z": -4.25, "yaw": 120, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernPlant", "x": -6.35, "z": 4.25, "yaw": 210, "box": { "w": 0.32, "d": 0.32 } },
+    { "model": "proc:modernFloorLamp", "x": -5.8, "z": 3.5, "yaw": 0, "box": { "w": 0.24, "d": 0.24 } },
+    { "model": "proc:modernFloorLamp", "x": 5.9, "z": -3.6, "yaw": 0, "box": { "w": 0.24, "d": 0.24 } }
   ],
-  "obstacles": []
+  "obstacles": [
+    { "x": -6.35, "z": 0.0, "w": 0.64, "d": 1.88 }
+  ]
 }

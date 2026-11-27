@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CharacterId } from '@focusroom/shared';
+import type { CharacterAppearance, CharacterId } from '@focusroom/shared';
 import { Avatar } from '../entities/avatar.js';
 import { loadCharacterTemplate } from '../entities/characterTemplate.js';
 
@@ -18,28 +18,40 @@ export class CharacterPreview {
   constructor(private readonly canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 2.2));
-    const key = new THREE.DirectionalLight(0xffffff, 1.6);
-    key.position.set(1.5, 2.5, 2);
-    this.scene.add(key);
-    this.camera.position.set(0, 0.75, 3.1);
-    this.camera.lookAt(0, 0.45, 0);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene.add(new THREE.HemisphereLight('#fff4e4', '#394152', 1.45));
+    const key = new THREE.DirectionalLight('#fff0dc', 1.65);
+    key.position.set(1.6, 2.6, 2.2);
+    const rim = new THREE.DirectionalLight('#b4d2ff', 0.65);
+    rim.position.set(-2.0, 1.8, -1.6);
+    this.scene.add(key, rim);
+    this.camera.position.set(0, 0.56, 2.15);
+    this.camera.lookAt(0, 0.44, 0);
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(canvas);
     this.tick();
   }
 
-  async show(id: CharacterId): Promise<void> {
+  private yaw = 0.35;
+
+  async show(id: CharacterId, appearance?: CharacterAppearance): Promise<void> {
     const token = ++this.loadToken;
     const template = await loadCharacterTemplate(id);
     if (this.disposed || token !== this.loadToken) return;
     this.avatar?.dispose();
-    const avatar = new Avatar(template, '');
+    const avatar = new Avatar(template, '', appearance);
     avatar.setLabelOpacity(0);
-    avatar.placeStanding(0, 0, 0.35);
+    avatar.placeStanding(0, 0, this.yaw);
     avatar.setState('idle');
     this.scene.add(avatar.anchor);
     this.avatar = avatar;
+  }
+
+  rotate(deltaRad: number): void {
+    this.yaw += deltaRad;
+    if (this.avatar) this.avatar.anchor.rotation.y = this.yaw;
   }
 
   dispose(): void {

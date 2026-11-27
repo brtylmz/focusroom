@@ -10,6 +10,7 @@ import {
   isStudyMode,
   sanitizeNickname,
   type ActionResult,
+  type CharacterAppearance,
   type ClientToServerEvents,
   type JoinRequest,
   type JoinResult,
@@ -111,6 +112,7 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
       mode: limiterFor(serverConfig.limits.mode),
       report: limiterFor(serverConfig.limits.report),
       order: limiterFor(serverConfig.limits.order),
+      goal: limiterFor(serverConfig.limits.goal),
     };
 
     socket.on('oda:katıl', (req, ack) => {
@@ -132,7 +134,14 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
       if (!target) return reply({ ok: false, error: 'room-full' });
 
       const outcome = target.join(
-        { sessionId: parsed.sessionId, nickname: parsed.nickname, characterId: parsed.characterId, socketId: socket.id },
+        {
+          sessionId: parsed.sessionId,
+          nickname: parsed.nickname,
+          characterId: parsed.characterId,
+          ...(parsed.appearance ? { appearance: parsed.appearance } : {}),
+          ...(parsed.activeGoal !== undefined ? { activeGoal: parsed.activeGoal } : {}),
+          socketId: socket.id,
+        },
         now,
       );
       if (!outcome.ok) return reply({ ok: false, error: outcome.error });
@@ -217,6 +226,18 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
       if (!current || !limits.mode.allow(Date.now())) return;
       if (!req || !isStudyMode(req.mode)) return;
       if (current.room.setMode(current.playerId, req.mode, Date.now())) scheduleBoard(current.room);
+    });
+
+    socket.on('oyuncu:hedef-güncelle', (req, ack) => {
+      const reply = (res: ActionResult) => ack?.(res);
+      const current = currentRoom(socket);
+      if (!current) return reply({ ok: false, error: 'not-in-room' });
+      if (!limits.goal.allow(Date.now())) return reply({ ok: false, error: 'rate-limited' });
+      const outcome = current.room.setGoal(current.playerId, req?.goal ?? null);
+      if (!outcome.ok) return reply({ ok: false, error: outcome.error });
+      io.to(current.room.id).emit('oyuncu:hedef', { playerId: current.playerId, goal: outcome.goal });
+      scheduleBoard(current.room);
+      reply({ ok: true });
     });
 
     socket.on('sohbet:mesaj-gönder', (req, ack) => {
@@ -317,6 +338,40 @@ export function createGameServer(options: GameServerOptions): GameServerHandle {
   };
 }
 
+const HAIR_STYLES = new Set(['parted', 'bob', 'bun', 'ponytail', 'crop', 'curly', 'wavy', 'beanie']);
+const OUTFIT_STYLES = new Set(['sweater', 'hoodie', 'cardigan', 'turtleneck']);
+const ACCESSORIES = new Set(['none', 'glasses', 'headphones', 'scarf']);
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function parseAppearance(raw: unknown): CharacterAppearance | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const a = raw as Record<string, unknown>;
+  if (
+    typeof a.skin !== 'string' || !HEX_COLOR.test(a.skin) ||
+    typeof a.hair !== 'string' || !HEX_COLOR.test(a.hair) ||
+    typeof a.top !== 'string' || !HEX_COLOR.test(a.top) ||
+    typeof a.topAccent !== 'string' || !HEX_COLOR.test(a.topAccent) ||
+    typeof a.pants !== 'string' || !HEX_COLOR.test(a.pants) ||
+    typeof a.shoes !== 'string' || !HEX_COLOR.test(a.shoes) ||
+    typeof a.hairStyle !== 'string' || !HAIR_STYLES.has(a.hairStyle) ||
+    typeof a.outfit !== 'string' || !OUTFIT_STYLES.has(a.outfit) ||
+    typeof a.accessory !== 'string' || !ACCESSORIES.has(a.accessory)
+  ) {
+    return undefined;
+  }
+  return {
+    skin: a.skin,
+    hair: a.hair,
+    hairStyle: a.hairStyle as CharacterAppearance['hairStyle'],
+    top: a.top,
+    topAccent: a.topAccent,
+    pants: a.pants,
+    shoes: a.shoes,
+    outfit: a.outfit as CharacterAppearance['outfit'],
+    accessory: a.accessory as CharacterAppearance['accessory'],
+  };
+}
+
 function parseJoin(req: unknown): (JoinRequest & { nickname: string }) | null {
   if (typeof req !== 'object' || req === null) return null;
   const r = req as Record<string, unknown>;
@@ -324,11 +379,16 @@ function parseJoin(req: unknown): (JoinRequest & { nickname: string }) | null {
   const nickname = sanitizeNickname(r.nickname);
   if (!nickname.ok) return null;
   if (r.instanceId !== undefined && typeof r.instanceId !== 'string') return null;
+  const appearance = parseAppearance(r.appearance);
+  const activeGoal =
+    r.activeGoal === null || typeof r.activeGoal === 'string' ? (r.activeGoal as string | null) : undefined;
   return {
     environmentId: r.environmentId,
     sessionId: r.sessionId,
     nickname: nickname.value,
     characterId: r.characterId,
+    ...(appearance ? { appearance } : {}),
+    ...(activeGoal !== undefined ? { activeGoal } : {}),
     instanceId: r.instanceId as string | undefined,
   };
 }

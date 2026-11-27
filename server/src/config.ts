@@ -11,6 +11,7 @@ export const serverConfig = {
     chat: { max: 5, windowMs: 10_000 },
     report: { max: 5, windowMs: 60_000 },
     order: { max: 10, windowMs: 10_000 },
+    goal: { max: 15, windowMs: 10_000 },
   },
 } as const;
 

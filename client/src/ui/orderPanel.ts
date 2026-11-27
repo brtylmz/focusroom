@@ -3,7 +3,7 @@ import { el } from './dom.js';
 
 export interface OrderPanelHooks {
   submit(itemId: MenuItemId): void;
-  openChanged(open: boolean): void;
+  onCountChange?(count: number): void;
 }
 
 const STATUS_TEXT: Record<OrderPublic['state'], string> = {
@@ -12,25 +12,16 @@ const STATUS_TEXT: Record<OrderPublic['state'], string> = {
   served: tr.order.served,
 };
 
-/** Floating menu panel with one button per menu item and the local player's order list. */
+/** Order menu view inside the room studio drawer. */
 export class OrderPanel {
   readonly element: HTMLElement;
-  readonly toggleButton: HTMLButtonElement;
   private readonly buttons = new Map<MenuItemId, HTMLButtonElement>();
   private readonly list: HTMLElement;
   private readonly hint: HTMLElement;
   private orders: OrderPublic[] = [];
   private seated = false;
-  private open = false;
 
   constructor(parent: HTMLElement, private readonly hooks: OrderPanelHooks) {
-    this.toggleButton = el('button', {
-      class: 'ghost small',
-      text: tr.order.open,
-      attrs: { 'aria-expanded': 'false' },
-      on: { click: () => this.toggle() },
-    });
-
     const grid = el('div', { class: 'order-grid' });
     for (const item of MENU) {
       const button = el('button', {
@@ -46,47 +37,27 @@ export class OrderPanel {
     this.hint = el('p', { class: 'hint', text: tr.order.hint });
     this.list = el('div', { class: 'order-list', attrs: { role: 'list' } });
 
-    this.element = el('div', { class: 'panel order-panel', attrs: { 'aria-label': tr.order.heading } }, [
-      el('div', { class: 'collapsible-head' }, [
-        el('h2', { text: tr.order.heading }),
-        el('button', { class: 'ghost small', text: tr.app.close, on: { click: () => this.setOpen(false) } }),
-      ]),
+    this.element = el('div', { class: 'drawer-view order-view', attrs: { 'aria-label': tr.order.heading } }, [
       grid,
       this.hint,
       this.list,
     ]);
     this.element.hidden = true;
     parent.append(this.element);
+    this.setSeated(false);
     this.render();
   }
 
   setSeated(seated: boolean): void {
-    if (seated === this.seated) return;
     this.seated = seated;
     this.hint.hidden = seated;
     for (const button of this.buttons.values()) button.disabled = !seated;
-    this.render();
   }
 
   setOrders(orders: OrderPublic[]): void {
     this.orders = [...orders];
+    this.hooks.onCountChange?.(this.orders.length);
     this.render();
-  }
-
-  setOpen(open: boolean): void {
-    if (open === this.open) return;
-    this.open = open;
-    this.element.hidden = !open;
-    this.toggleButton.setAttribute('aria-expanded', String(open));
-    this.hooks.openChanged(open);
-  }
-
-  toggle(): void {
-    this.setOpen(!this.open);
-  }
-
-  isOpen(): boolean {
-    return this.open;
   }
 
   dispose(): void {

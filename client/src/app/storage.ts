@@ -2,6 +2,7 @@ import {
   DEFAULT_POMODORO,
   isCharacterId,
   sanitizeNickname,
+  type CharacterAppearance,
   type CharacterId,
   type PomodoroSettings,
 } from '@focusroom/shared';
@@ -10,12 +11,22 @@ const KEYS = {
   profile: 'focusroom.profile.v1',
   settings: 'focusroom.settings.v1',
   mutes: 'focusroom.mutes.v1',
+  goals: 'focusroom.goals.v1',
   session: 'focusroom.session',
 } as const;
+
+export interface GoalItem {
+  id: string;
+  text: string;
+  done: boolean;
+  active: boolean;
+  createdAt: number;
+}
 
 export interface Profile {
   nickname: string;
   characterId: CharacterId;
+  appearance?: CharacterAppearance;
 }
 
 export interface Settings {
@@ -44,11 +55,19 @@ export function loadProfile(): Profile | null {
   if (!raw) return null;
   const nickname = sanitizeNickname(raw.nickname);
   if (!nickname.ok || !isCharacterId(raw.characterId)) return null;
-  return { nickname: nickname.value, characterId: raw.characterId };
+  return {
+    nickname: nickname.value,
+    characterId: raw.characterId,
+    ...(raw.appearance ? { appearance: raw.appearance } : {}),
+  };
 }
 
 export function saveProfile(profile: Profile): void {
   localStorage.setItem(KEYS.profile, JSON.stringify(profile));
+}
+
+export function clearProfile(): void {
+  localStorage.removeItem(KEYS.profile);
 }
 
 export function defaultSettings(): Settings {
@@ -92,6 +111,33 @@ export function loadMutes(): Set<string> {
 
 export function saveMutes(mutes: Set<string>): void {
   localStorage.setItem(KEYS.mutes, JSON.stringify([...mutes]));
+}
+
+export function loadGoals(): GoalItem[] {
+  const raw = readJson<unknown[]>(KEYS.goals, []);
+  if (!Array.isArray(raw)) return [];
+  let hasActive = false;
+  const items: GoalItem[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const g = entry as Partial<GoalItem>;
+    if (typeof g.id !== 'string' || typeof g.text !== 'string' || !g.text.trim()) continue;
+    const done = Boolean(g.done);
+    const active = !done && Boolean(g.active) && !hasActive;
+    if (active) hasActive = true;
+    items.push({
+      id: g.id,
+      text: g.text.trim(),
+      done,
+      active,
+      createdAt: typeof g.createdAt === 'number' && Number.isFinite(g.createdAt) ? g.createdAt : Date.now(),
+    });
+  }
+  return items;
+}
+
+export function saveGoals(goals: GoalItem[]): void {
+  localStorage.setItem(KEYS.goals, JSON.stringify(goals));
 }
 
 /** Per-tab identity: each browser tab is a separate visitor so two tabs show two avatars. */
